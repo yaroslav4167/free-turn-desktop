@@ -71,8 +71,10 @@ func (e *Engine) OnVKAuthRequired() {
 		if err != nil {
 			// Native errors/cookies must not enter logs or diagnostics.
 			e.authRequired = false
-			e.authError = locale.Text("Вход в VK не завершён. Повторите подключение, чтобы войти снова.", "VK sign-in was not completed. Connect again to retry.")
-			e.preparationFailed = true
+			e.preparationFailed = !errors.Is(err, context.Canceled)
+			if e.preparationFailed {
+				e.authError = locale.Text("Вход в VK не завершён. Повторите подключение, чтобы войти снова.", "VK sign-in was not completed. Connect again to retry.")
+			}
 		}
 		e.mu.Unlock()
 		e.connectMu.Unlock()

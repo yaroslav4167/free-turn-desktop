@@ -148,7 +148,7 @@ func loginWithRunner(ctx context.Context, labels Labels, commands chan string, v
 		return VKSession{}, errors.New("VK sign-in window is unavailable")
 	}
 	if result.Cookies == "" {
-		return VKSession{}, errors.New("VK sign-in cancelled or not completed")
+		return VKSession{}, context.Canceled
 	}
 	return result, nil
 }

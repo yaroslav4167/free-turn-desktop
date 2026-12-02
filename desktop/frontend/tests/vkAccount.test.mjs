@@ -32,4 +32,7 @@ test('VK banner and settings account follow the Android signed-out, signed-in an
   assert.doesNotMatch(inactive, /Synthetic User|@synthetic|<img/)
   assert.doesNotMatch(render(Card, {vk:controller({...logged,avatar:'https://untrusted.test/track'}),connected:false}), /untrusted\.test/)
   assert.match(render(Banner, {vk:{...controller(empty),busy:true}}), /Открыть окно/)
+  const failed = render(Card, {vk:{...controller(logged),error:'Synthetic failure',dismissError:()=>{}},connected:false})
+  assert.match(failed, /Synthetic failure/)
+  assert.match(failed, /aria-label="Закрыть"/)
 })

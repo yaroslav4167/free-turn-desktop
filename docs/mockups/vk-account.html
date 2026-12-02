@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreeTurn — варианты авторизации VK</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111218;color:#f0f0f6;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}button{font:inherit;cursor:pointer}button:focus-visible{outline:2px solid #a9c6ff;outline-offset:4px}header{max-width:1180px;margin:auto;padding:28px 28px 20px}h1{font-size:23px;margin:0 0 5px;letter-spacing:-.6px}p{margin:0;color:#92939f}.toolbar{display:flex;align-items:center;gap:8px;margin:22px 0 16px;flex-wrap:wrap}.tab,.state{background:none;color:#92939f;border:1px solid #30313d;border-radius:10px;padding:8px 15px}.tab.selected,.state.selected{background:#d2d5e1;color:#20212a;border-color:#d2d5e1}.spacer{flex:1}.options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.option{border:1px solid #30313d;background:#1b1c24;text-align:left;border-radius:12px;padding:14px;color:#92939f}.option.selected{border-color:#a6b5d7;background:#222632}.option strong{display:block;color:#f0f0f6;margin-bottom:3px;font-size:13px}.option span{font-size:12px}.workspace{max-width:1124px;margin:0 auto 30px;border:1px solid #30313d;border-radius:20px;overflow:hidden;display:flex;min-height:650px;background:#0e0f14}.rail{width:80px;margin:8px;flex-shrink:0;border:1px solid #30313d;border-radius:22px;background:#191a22;display:flex;align-items:center;flex-direction:column;gap:12px;padding:17px 0}.logo{font-size:31px;font-weight:800;font-style:italic;color:#d2d5e1;margin:0 0 16px}.nav{color:#92939f;font-size:21px;border-radius:16px;width:50px;height:50px;display:grid;place-items:center}.nav.active{background:#d2d5e1;color:#20212a}.rail-bottom{margin-top:auto}.screen{flex:1;min-width:0;padding:24px 36px}.screen-header{display:flex;justify-content:space-between;align-items:center}.brand{font-size:18px;font-weight:650;letter-spacing:-.4px}.sub{font-size:11px;color:#92939f;margin-top:1px}.add{font-size:23px;border:1px solid #30313d;border-radius:12px;width:40px;height:40px;display:grid;place-items:center;color:#c7cde4}.home{max-width:630px;margin:auto;text-align:center;padding-top:26px}.route{display:inline-flex;font-size:11px;color:#92939f;padding:6px 12px;border:1px solid #30313d;border-radius:30px;background:#1b1c24}.power{margin:32px auto 13px;width:128px;height:128px;border-radius:42px;border:1px solid #30313d;background:#191a22;color:#6b6d77;display:grid;place-items:center;font-size:50px}.power-label{color:#92939f;font-size:12px}.auth-slot{margin:28px auto 0;max-width:440px;min-height:74px;display:flex;align-items:center;justify-content:center}.auth{width:100%;display:flex;align-items:center;gap:13px;text-align:left}.vk{flex-shrink:0;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#303442;color:#c7cde4;font-size:12px;font-weight:800;letter-spacing:-1px}.copy{flex:1;min-width:0}.copy strong{font-size:13px;font-weight:600}.copy p{font-size:12px;margin-top:3px;line-height:1.5}.btn{border:1px solid #393c4a;background:#292c38;color:#eef0f8;border-radius:10px;padding:8px 14px;font-size:12px;white-space:nowrap;min-height:36px}.btn:hover{background:#363b4b}.btn.primary{background:#c7cde4;color:#181923;border-color:#c7cde4}.btn.quiet{background:none;border-color:transparent;color:#a8aab6}.btn.danger{background:none;color:#dba7a5;border-color:#493639}.auth.a{border:1px solid #30313d;border-radius:13px;background:#171820;padding:13px 15px}.auth.b{flex-direction:column;text-align:center;gap:7px}.auth.b .btn{margin-top:5px;min-width:180px}.auth.c{padding:11px 0;border-top:1px solid #282a34;border-bottom:1px solid #282a34}.auth.c .vk{background:transparent}.auth.c .btn{color:#c7cde4;background:none;border-color:transparent}.status{margin-top:20px}.status strong{font-size:18px;font-weight:600}.status p{font-size:12px;margin-top:4px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:26px;text-align:left}.stat{padding:15px 18px;border:1px solid #30313d;border-radius:16px;background:#20212a}.stat small{color:#92939f;font-size:11px}.stat b{display:block;font-size:19px;font-weight:600;margin-top:9px}.stat .sub{font-size:10px}.settings{max-width:750px;margin:30px auto}.section-title{font-size:12px;color:#92939f;margin-bottom:10px}.account{border:1px solid #30313d;border-radius:16px;background:#1b1c24;padding:22px}.account-top{display:flex;align-items:center;gap:14px}.avatar{flex-shrink:0;border-radius:18px;width:54px;height:54px;display:grid;place-items:center;background:linear-gradient(145deg,#454f68,#2e3549);color:#e4e9fc;font-size:18px;font-weight:600}.identity{flex:1;min-width:0}.identity h2{font-size:16px;margin:0;font-weight:600}.handle{font-size:12px;color:#92939f;margin-top:2px}.session{font-size:11px;color:#b9e3ca;display:flex;align-items:center;gap:6px;margin-top:6px}.dot{display:inline-block;width:6px;height:6px;background:#83b997;border-radius:50%}.actions{display:flex;gap:8px;align-items:center}.footnote{font-size:12px;line-height:1.6;border-top:1px solid #30313d;margin-top:18px;padding-top:14px;color:#92939f}.account.b .account-top{align-items:flex-start}.account.b .actions{flex-direction:column;align-items:stretch}.account.b .btn{min-width:130px}.account.c{padding:0;overflow:hidden}.account.c .account-top{padding:20px 22px}.account.c .footnote{margin:0;padding:13px 22px;background:#171820;display:flex;align-items:center;gap:14px}.account.c .footnote>span{flex:1}.account.c .actions{flex-shrink:0}.other-setting{margin-top:16px;border:1px solid #292b35;border-radius:16px;padding:19px 22px;display:flex;align-items:center;justify-content:space-between;color:#92939f}.switch{width:34px;height:20px;border-radius:20px;background:#626b88;padding:3px}.switch:after{content:"";display:block;width:14px;height:14px;background:#e4e7ef;border-radius:50%;margin-left:auto}.annotation{max-width:1124px;margin:0 auto 30px;padding:0 24px;color:#92939f;font-size:12px}.annotation strong{color:#c7cde4}.overlay{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:20px;z-index:10}.overlay[hidden]{display:none}.dialog{width:min(440px,100%);border:1px solid #414452;border-radius:20px;background:#1b1c24;padding:26px;box-shadow:0 20px 80px #0008}.dialog h2{font-size:19px;margin:0 0 10px}.dialog p{font-size:13px}.dialog .actions{margin-top:24px;justify-content:flex-end}.demo-note{font-size:11px;color:#92939f;margin-top:16px}.toast{margin:12px 0;padding:11px 14px;border:1px solid #35483e;background:#1b2922;border-radius:10px;color:#b9e3ca;font-size:12px;display:flex;justify-content:space-between;gap:10px}.toast button{background:none;border:0;color:inherit}.badge{color:#b9e3ca;font-size:11px;margin-left:6px}.empty-avatar{font-size:22px;color:#92939f;background:#252834}
+@media(max-width:850px){.screen{padding:22px}.workspace{margin:0 16px 24px}.account-top{flex-wrap:wrap}.account.a .actions{margin-left:68px}.options{grid-template-columns:1fr}.option{padding:10px 14px}.option strong{display:inline;margin-right:8px}.account.c .footnote{flex-wrap:wrap}}@media(max-width:540px){header{padding:20px 16px}.rail{width:52px;margin:5px;border-radius:16px}.nav{width:38px;height:42px}.screen{padding:20px 14px}.auth.a{flex-wrap:wrap}.auth.a .btn{margin-left:47px}.stat{padding:11px}.stats{gap:6px}.stat b{font-size:16px}.account{padding:16px}.account.b .actions{margin-left:68px}.account.c .account-top{padding:16px}.account.c .footnote{padding:14px 16px}.screen-header .sub{max-width:140px}.toolbar{gap:6px}.state{padding:7px 10px;font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Авторизация VK · дизайн-концепты</h1>
+  <p>Палитра FreeTurn, меньше визуального веса, яснее действие. Только мокап, без входа в VK.</p>
+  <div class="toolbar">
+    <button class="tab selected" data-page="home">Главная</button><button class="tab" data-page="settings">Настройки</button>
+    <span class="spacer"></span><button class="state selected" data-state="out">Без аккаунта</button><button class="state" data-state="in">С аккаунтом</button>
+  </div>
+  <div class="options" id="options"></div>
+</header>
+<div class="workspace">
+  <aside class="rail"><div class="logo">F</div><div class="nav" id="power-nav">⏻</div><div class="nav">▤</div><div class="nav">≡</div><div class="rail-bottom nav" id="settings-nav">⚙</div></aside>
+  <main class="screen">
+    <div class="screen-header"><div><div class="brand" id="title">FreeTurn</div><div class="sub" id="subtitle">Личное соединение</div></div><div class="add">+</div></div>
+    <div id="content"></div>
+  </main>
+</div>
+<div class="annotation" id="annotation"></div>
+<div class="overlay" id="dialog" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <h2 id="dialog-title">Повторный вход в VK</h2>
+    <p id="dialog-copy"></p>
+    <div class="demo-note">Демонстрация поведения. Реальное окно VK здесь не открывается.</div>
+    <div class="actions"><button class="btn quiet" id="cancel">Отмена</button><button class="btn primary" id="accept">Завершить вход</button></div>
+  </div>
+</div>
+<script>
+const concepts = {
+  home: [
+    ['A · Компактная карточка', 'Рекомендую: спокойный фон, кнопка справа.', 'Одна компактная строка под подключением. Вместо «Открыть окно» — понятное «Продолжить вход», если окно уже открыто.'],
+    ['B · Центрированный блок', 'Лёгкая подсказка и отдельная кнопка.', 'Без второй тяжёлой карточки. Поддерживает центральную ось экрана; кнопка авторизации немного сильнее конкурирует с подключением.'],
+    ['C · Тихая строка', 'Минимум оформления, действие-ссылка.', 'Самый лёгкий вариант. Хорош для опытных пользователей, но обязательность входа заметна слабее.']
+  ],
+  settings: [
+    ['A · Действия справа', 'Рекомендую: профиль слева, две кнопки справа.', 'Самая привычная схема. Имя и ник — единый блок, статус — небольшая зелёная метка. На узком окне кнопки переносятся ниже.'],
+    ['B · Вертикальные действия', 'Две одинаковые кнопки правой колонкой.', 'Больше места для длинного имени. Действия легче различать; карточка немного выше.'],
+    ['C · Нижняя панель', 'Профиль отдельно, управление внизу справа.', 'Чёткое разделение данных аккаунта и управления. Кнопки не конкурируют с именем, но карточка занимает больше высоты.']
+  ]
+}
+let page='home', variants={home:0,settings:0}, signed=false, notice=false, lastFocus=null
+const $=id=>document.getElementById(id)
+const actions=()=>`<div class="actions"><button class="btn" data-action="login">${signed?'Войти заново':'Войти в VK'}</button>${signed?'<button class="btn danger" data-action="logout">Выйти</button>':''}</div>`
+const identity=()=>`<div class="avatar ${signed?'':'empty-avatar'}">${signed?'АП':'♙'}</div><div class="identity"><h2>${signed?'Алексей Петров':'Аккаунт VK'}</h2><div class="handle">${signed?'@alexey.example':'Для подключения через VK'}</div><div class="session" style="${signed?'':'color:#92939f'}">${signed?'<span class="dot"></span>Аккаунт подключён':'Вход не выполнен'}</div></div>`
+function render(){
+  const variant=variants[page], letter='abc'[variant]
+  document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('selected',b.dataset.page===page))
+  document.querySelectorAll('[data-state]').forEach(b=>b.classList.toggle('selected',(b.dataset.state==='in')===signed))
+  $('options').innerHTML=concepts[page].map((c,i)=>`<button class="option ${i===variant?'selected':''}" data-variant="${i}"><strong>${c[0]}</strong><span>${c[1]}</span></button>`).join('')
+  $('power-nav').classList.toggle('active',page==='home');$('settings-nav').classList.toggle('active',page==='settings')
+  $('title').textContent=page==='home'?'FreeTurn':'Настройки';$('subtitle').textContent=page==='home'?'Личное соединение':'Приложение и аккаунт'
+  $('annotation').innerHTML=`<strong>${concepts[page][variant][0]}.</strong> ${concepts[page][variant][2]}<br>Нажмите «Войти заново», затем «Отмена»: аккаунт сохраняется, ошибки на главной нет. Имя и ник вымышленные.`
+  if(page==='home'){
+    const text=variant===1?'Для подключения нужен аккаунт VK':'Для подключения через VK'
+    $('content').innerHTML=`<div class="home"><div class="route">♧ &nbsp; VPN · списки маршрутизации</div><div class="power">⏻</div><div class="power-label">Подключить</div>
+      ${signed?'':`<div class="auth-slot"><div class="auth ${letter}">${variant===1?'':'<span class="vk">VK</span>'}<div class="copy"><strong>${variant===1?'Войдите в VK, чтобы подключиться':'Вход в VK'}</strong>${variant===1?'':`<p>${text}</p>`}</div><button class="btn ${variant===1?'primary':''}" data-action="login">Войти в VK${variant===2?' →':''}</button></div></div>`}
+      <div class="status"><strong>Отключено</strong><p>${signed?'Нажмите, чтобы подключиться к выбранному серверу':'Войдите в VK, затем подключитесь к выбранному серверу'}</p></div>
+      <div class="stats"><div class="stat"><small>↓ &nbsp;Получено</small><b>0 Б/с</b><div class="sub">Всего: 0 Б</div></div><div class="stat"><small>↑ &nbsp;Отправлено</small><b>0 Б/с</b><div class="sub">Всего: 0 Б</div></div><div class="stat"><small>▤ &nbsp;Потоки</small><b>—</b><div class="sub">Пинг: —</div></div></div></div>`
+  }else{
+    const note='Сессия хранится только на этом устройстве.'
+    $('content').innerHTML=`<div class="settings"><div class="section-title">АККАУНТ VK</div><section class="account ${letter}"><div class="account-top">${identity()}${variant===2?'':actions()}</div>
+      <div class="footnote">${variant===2?`<span>${note}</span>${actions()}`:note}</div></section>
+      ${notice?'<div class="toast">Повторный вход отменён. Текущий аккаунт сохранён.<button aria-label="Закрыть" data-action="dismiss">×</button></div>':''}
+      <div class="other-setting"><span>Сворачивать в трей</span><span class="switch"></span></div><div class="other-setting"><span>Язык интерфейса</span><span>Русский⌄</span></div></div>`
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return
+  if(b.dataset.page){page=b.dataset.page;notice=false;render()}
+  if(b.dataset.state){signed=b.dataset.state==='in';notice=false;render()}
+  if(b.dataset.variant){variants[page]=Number(b.dataset.variant);render()}
+  if(b.dataset.action==='dismiss'){notice=false;render()}
+  if(b.dataset.action==='logout'){signed=false;notice=false;render()}
+  if(b.dataset.action==='login'){
+    lastFocus=b;$('dialog-title').textContent=signed?'Повторный вход в VK':'Вход в VK'
+    $('dialog-copy').textContent=signed?'Текущая привязка будет заменена только после успешного входа. При отмене она сохранится.':'После успешного входа аккаунт появится в настройках, а блок на главной исчезнет.'
+    $('dialog').hidden=false;$('cancel').focus()
+  }
+})
+function closeDialog(){ $('dialog').hidden=true;if(lastFocus?.isConnected)lastFocus.focus() }
+$('cancel').onclick=()=>{notice=signed&&page==='settings';closeDialog();render()}
+$('accept').onclick=()=>{signed=true;notice=false;closeDialog();render()}
+document.addEventListener('keydown',e=>{
+  if($('dialog').hidden)return
+  if(e.key==='Escape')$('cancel').click()
+  if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('cancel')?$('accept'):$('cancel')).focus()}
+})
+render()
+</script>
+</body>
+</html>

@@ -100,6 +100,9 @@ func (a *App) OpenVKLogin() error {
 		return errors.New("application is not ready")
 	}
 	_, _, err := a.loginVK(ctx)
+	if errors.Is(err, context.Canceled) {
+		return nil // Closing login is not logout: the previous account is retained.
+	}
 	return err
 }
 
@@ -153,6 +156,9 @@ func (a *App) loginVK(parent context.Context) (string, string, error) {
 		return captchaview.VKSession{Cookies: verified.Cookies, UserAgent: verified.UserAgent}, nil
 	})
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			return "", "", context.Canceled
+		}
 		return "", "", errors.New(locale.Text("Вход в VK не завершён.", "VK sign-in was not completed."))
 	}
 	a.vkMu.Lock()

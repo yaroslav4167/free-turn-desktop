@@ -70,6 +70,11 @@
 .vk-session-pill { display: inline-block; padding: 3px 9px; border-radius: 20px; background: var(--bg-input); color: var(--text-dim); font-size: 12px; }
 .vk-session-pill.authorized { background: var(--power-connected-fill); color: var(--power-connected-text); }
 .vk-account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.vk-account-error { display: flex; align-items: center; gap: 12px; }
+.vk-account-error > span { flex: 1; min-width: 0; }
+.vk-account-error > button { flex-shrink: 0; }
+.vk-error-dismiss { display: grid; place-items: center; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.vk-error-dismiss:hover { background: var(--hover); }
 .connection-center.auth_required .power-button { --power-fill: var(--power-warn-fill); --power-border: var(--power-warn-border); color: var(--power-warn-text); }
 
 :root[data-theme='light'] {

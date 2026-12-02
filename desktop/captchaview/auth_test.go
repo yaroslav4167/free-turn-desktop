@@ -81,6 +81,25 @@ func TestCancelledLoginDoesNotReturnSession(t *testing.T) {
 	}
 }
 
+func TestClosingLoginIsCancellationNotWindowFailure(t *testing.T) {
+	for _, failed := range []bool{false, true} {
+		run := func(context.Context, childConfig, <-chan string, func(string)) error {
+			if failed {
+				return errors.New("synthetic process failure")
+			}
+			return nil
+		}
+		verify := func(_ context.Context, s VKSession) (VKSession, error) {
+			t.Fatal("closing the window must not verify or replace the account")
+			return s, nil
+		}
+		got, err := loginWithRunner(t.Context(), Labels{}, make(chan string, 8), verify, run)
+		if got.Cookies != "" || err == nil || errors.Is(err, context.Canceled) == failed {
+			t.Fatal("window close and process failure were not distinguished", err)
+		}
+	}
+}
+
 func TestSecretProtocolRequiresAuthMode(t *testing.T) {
 	for _, auth := range []bool{false, true} {
 		var events []string

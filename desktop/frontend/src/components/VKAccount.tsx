@@ -39,7 +39,10 @@ export default function VKAccountCard({vk, connected, onDialogChange}: {vk: VKAc
       </div>
     </div>
     <p className="settings-note">{tr('Аккаунт используется для подключения через VK. Сессия хранится только на этом устройстве.', 'Your account is used to connect through VK. The session is stored only on this device.')}</p>
-    {vk.error && <div className="notice error" role="alert">{vk.error}</div>}
+    {vk.error && <div className="notice error vk-account-error" role="alert">
+      <span>{vk.error}</span>
+      <button className="vk-error-dismiss" aria-label={tr('Закрыть', 'Dismiss')} onClick={vk.dismissError}><Icon name="close" size={16} /></button>
+    </div>}
     <div className="vk-account-actions">
       <button className="btn" disabled={!account} onClick={() => {
         if (connected && !vk.busy) setConfirm('login')

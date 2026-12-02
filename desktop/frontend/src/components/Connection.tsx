@@ -130,7 +130,10 @@ export default function Connection({
         </button>
         {(active ? activeServer : selected)?.provider !== 'direct' &&
           <VKAuthBanner vk={vkAccount} expired={status.state === 'auth_required'} />}
-        {vkAccount.error && !vkAccount.busy && <div className="notice error connection-error" role="alert">{vkAccount.error}</div>}
+        {vkAccount.error && !vkAccount.busy && !vkAccount.account?.active && <div className="notice error connection-error vk-account-error" role="alert">
+          <span>{vkAccount.error}</span>
+          <button className="vk-error-dismiss" aria-label={tr('Закрыть', 'Dismiss')} onClick={vkAccount.dismissError}><Icon name="close" size={16} /></button>
+        </div>}
         <h2 aria-live="polite">{presentation.busy && progressLabel(stage) || presentation.heading}</h2>
         <p>
           {active
