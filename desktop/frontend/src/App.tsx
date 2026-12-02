@@ -30,7 +30,7 @@ import ConfirmDialog, {type Confirmation} from './components/ConfirmDialog'
 
 const MAX_LOG_LINES = 500
 
-const IDLE_STATUS: backend.Status = {
+const IDLE_STATUS: backend.Status & {authRequired: boolean} = {
   state: 'idle',
   streams: 0,
   total: 0,
@@ -41,6 +41,7 @@ const IDLE_STATUS: backend.Status = {
   rxTotal: 0,
   serverId: '',
   captchaUrl: '',
+  authRequired: false,
 }
 
 function sameServer(a: backend.Server | null, b: backend.Server | null): boolean {
