@@ -1,6 +1,7 @@
 # Ядро free-turn-proxy 5.0.0
 
-Интеграция в рабочей ветке; это не описание уже опубликованного v3.0.14.
+Встроено в FreeTurn Desktop начиная с v4.0.0; версии приложения 3.x
+использовали прежнее ядро и другой сценарий авторизации.
 
 Исходники ядра перенесены из
 [`hackdiaz-dev/free-turn-proxy`, тег `v5.0.0`](https://github.com/hackdiaz-dev/free-turn-proxy/releases/tag/v5.0.0),
