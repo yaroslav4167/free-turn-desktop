@@ -58,7 +58,7 @@ test('advanced fields remain mounted but folded, with accessible field hints', (
   assert.ok(form.indexOf('<StreamControls') < form.indexOf('<details ref={advanced}'))
   assert.doesNotMatch(form,/<details ref=\{advanced\}[^>]*open=/)
   assert.match(form,/onChange\(\{\.\.\.s, \.\.\.p\}/)
-  for (const key of ['obfProfile','obfKey','transport','mode','listen','dnsMode','dnsServers','clientId','manualCaptcha','routes','debug','ackNoDelay']) assert.ok(form.includes(key),key)
+  for (const key of ['obfProfile','obfKey','transport','mode','listen','dnsMode','dnsServers','clientId','routes','debug','ackNoDelay']) assert.ok(form.includes(key),key)
   const label=read('components/FieldLabel.tsx')
   assert.match(label,/htmlFor=\{htmlFor\}/)
   assert.match(label,/<InfoTip/)

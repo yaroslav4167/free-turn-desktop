@@ -20,12 +20,14 @@ import (
 const ChildFlag = "--captcha-window"
 
 type Labels struct {
+	Error string `json:"error,omitempty"`
 	Title    string `json:"title"`
 	Reload   string `json:"reload"`
 	External string `json:"external"`
 }
 
 type childConfig struct {
+	Auth     bool `json:"auth,omitempty"`
 	URL      string `json:"url"`
 	CacheDir string `json:"cacheDir"`
 	Labels   Labels `json:"labels"`
@@ -181,7 +183,7 @@ func runProcess(ctx context.Context, cfg childConfig, commands <-chan string, em
 	cfg.CacheDir = cache
 	cmd := exec.CommandContext(ctx, executable, ChildFlag)
 	cmd.Stderr = io.Discard // Native errors may include a private challenge URL.
-	cmd.Stdout = &protocolWriter{emit: emit}
+	cmd.Stdout = &protocolWriter{emit: emit, auth: cfg.Auth}
 	input, err := cmd.StdinPipe()
 	if err != nil {
 		return err
@@ -208,8 +210,8 @@ func runProcess(ctx context.Context, cfg childConfig, commands <-chan string, em
 			case <-ctx.Done():
 				return
 			case command := <-commands:
-				if command == "focus" {
-					_, _ = fmt.Fprintln(input, "focus")
+				if command == "focus" || (cfg.Auth && (command == "accepted" || command == "rejected")) {
+					_, _ = fmt.Fprintln(input, command)
 				}
 			}
 		}
@@ -220,6 +222,7 @@ func runProcess(ctx context.Context, cfg childConfig, commands <-chan string, em
 // exec owns the output-copy goroutine and bounds its lifetime with WaitDelay,
 // even when a WebKit/WebView2 subprocess briefly inherits the output pipe.
 type protocolWriter struct {
+	auth bool
 	line    []byte
 	discard bool
 	emit    func(string)
@@ -232,11 +235,17 @@ func (w *protocolWriter) Write(data []byte) (int, error) {
 				switch event := strings.TrimSpace(string(w.line)); event {
 				case "READY", "FAILED", "EXTERNAL", "CLOSED":
 					w.emit(event)
+				case "INCOMPLETE":
+					if w.auth { w.emit(event) }
+				default:
+					if w.auth && strings.HasPrefix(event, "SESSION ") {
+						w.emit(event)
+					}
 				}
 			}
 			w.line = w.line[:0]
 			w.discard = false
-		} else if len(w.line) < 8192 && !w.discard {
+		} else if len(w.line) < 64*1024 && !w.discard {
 			w.line = append(w.line, b)
 		} else {
 			w.discard = true
@@ -254,7 +263,7 @@ func RunChild(input io.Reader) error {
 		return errors.New("missing captcha window configuration")
 	}
 	var cfg childConfig
-	if json.Unmarshal(scanner.Bytes(), &cfg) != nil || !ValidURL(cfg.URL) {
+	if json.Unmarshal(scanner.Bytes(), &cfg) != nil || (!cfg.Auth && !ValidURL(cfg.URL)) || (cfg.Auth && cfg.URL != VKLoginURL) {
 		return errors.New("invalid captcha window configuration")
 	}
 	if cfg.Labels.Title == "" {
@@ -268,8 +277,13 @@ func RunChild(input io.Reader) error {
 	}
 	go func() {
 		for scanner.Scan() {
-			if scanner.Text() == "focus" {
+			switch scanner.Text() {
+			case "focus":
 				nativeCommand(1)
+			case "accepted":
+				if cfg.Auth { nativeCommand(4) }
+			case "rejected":
+				if cfg.Auth { authSubmissionPending.Store(false); nativeCommand(5) }
 			}
 		}
 		nativeCommand(2)

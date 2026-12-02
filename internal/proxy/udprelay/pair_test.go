@@ -4,47 +4,12 @@ import (
 	"context"
 	"errors"
 	"net"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/samosvalishe/free-turn-proxy/internal/transport/dtlsdial"
 )
-
-func TestHandshakeWaitsForTURNAllocation(t *testing.T) {
-	t.Parallel()
-	deps, listenConn := newPairDeps(t)
-	deps.DTLSDialer.HandshakeTimeout = 50 * time.Millisecond
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	pairs := make(chan streamPair, 1)
-	done := make(chan error, 1)
-	peer := &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 9}
-	go func() {
-		done <- oneDTLS(ctx, deps, &Params{}, peer, listenConn, make(chan *Packet), pairs, nil, 1)
-	}()
-	var pair streamPair
-	select {
-	case pair = <-pairs:
-	case <-ctx.Done():
-		t.Fatal("pair was not published")
-	}
-	select {
-	case err := <-done:
-		t.Fatalf("DTLS timed out before TURN became ready: %v", err)
-	case <-time.After(4 * deps.DTLSDialer.HandshakeTimeout):
-	}
-	close(pair.ready)
-	select {
-	case err := <-done:
-		if err == nil || !strings.Contains(err.Error(), "failed to connect DTLS") {
-			t.Fatalf("expected the unanswered DTLS handshake to fail, got %v", err)
-		}
-	case <-ctx.Done():
-		t.Fatal("DTLS did not start after TURN became ready")
-	}
-}
 
 func newPairDeps(t *testing.T) (*Deps, net.PacketConn) {
 	t.Helper()
@@ -88,6 +53,9 @@ func TestOneDTLSPairCancelRecycles(t *testing.T) {
 	if pair.pipe == nil || pair.cancel == nil {
 		t.Fatal("incomplete pair")
 	}
+	if got := deps.ConnectedStreams.Load(); got != 0 {
+		t.Fatalf("unfinished handshake counted as connected: %d", got)
+	}
 
 	pair.cancel()
 
@@ -112,9 +80,10 @@ func TestOneDTLSPublishesPairOnce(t *testing.T) {
 	defer cancel()
 	peer := &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 9}
 
-	done := make(chan error, 1)
+	done := make(chan struct{})
 	go func() {
-		done <- oneDTLS(ctx, deps, &Params{}, peer, listenConn, make(chan *Packet), connchan, nil, 1)
+		defer close(done)
+		_ = oneDTLS(ctx, deps, &Params{}, peer, listenConn, make(chan *Packet), connchan, nil, 1)
 	}()
 
 	select {

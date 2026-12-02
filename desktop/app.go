@@ -31,6 +31,10 @@ var errNoSSHConfig = errors.New("для этого сервера нет сох�
 // App is the Wails-bound facade the frontend calls into. It stays thin - all
 // real logic lives in backend, so it can be unit-tested without a Wails runtime.
 type App struct {
+	vkMu sync.Mutex
+	vkLogin *vkLoginTask
+	vkRevision uint64
+	vkProfile *VKAccount
 	ctx               context.Context
 	store             *backend.Store
 	engine            *backend.Engine
@@ -79,12 +83,14 @@ func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	a.captchaView = captchaview.New(a.openCaptchaExternal)
 	a.engine.SetCaptchaPresenter(a.presentCaptcha)
+	a.engine.SetAuthPresenter(a.loginVK)
 	a.engine.SetContext(ctx)
 	a.startTray()
 	a.startUpdateChecks(ctx)
 }
 
 func (a *App) shutdown(ctx context.Context) {
+	a.cancelVKLogin()
 	if a.trayCancel != nil {
 		a.trayCancel()
 	}
@@ -172,7 +178,7 @@ func (a *App) BuildLink(srv backend.Server) (string, error) {
 		Provider: srv.Provider, Peer: srv.Peer, Transport: srv.Transport, Mode: srv.Mode,
 		ObfProfile: srv.ObfProfile, ObfKey: srv.ObfKey, N: srv.N, StreamsPerCred: srv.StreamsPerCred,
 		ClientID: srv.ClientID, Listen: srv.Listen, DNSMode: srv.DNSMode, DNSServers: srv.DNSServers,
-		ManualCaptcha: srv.ManualCaptcha, KCP: &srv.KCP, Name: srv.Name,
+		ManualCaptcha: srv.ManualCaptcha, KCP: &srv.KCP, Name: srv.Name, Bond: srv.Bond, ObfTimingMs: srv.ObfTimingMs,
 	}
 	return link.Encode()
 }

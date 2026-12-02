@@ -5,9 +5,9 @@ export function serverDetailState(serverId: string, status: {serverId?: string; 
   const preparing = pendingServerId === serverId
   const otherPreparing = pendingServerId !== null && !preparing
   const lifecycle = isActive ? status.state : 'idle'
-  const phase = preparing && lifecycle !== 'captcha' ? 'connecting' : lifecycle
+  const phase = preparing && lifecycle !== 'captcha' && lifecycle !== 'auth_required' ? 'connecting' : lifecycle
   const busy = phase === 'connecting'
-  const progressing = preparing || (isActive && (phase === 'connecting' || phase === 'captcha'))
+  const progressing = preparing || (isActive && (phase === 'connecting' || phase === 'captcha' || phase === 'auth_required'))
   const connected = isActive && phase === 'connected' && !preparing
   return {phase, busy, progressing, connected, otherPreparing}
 }

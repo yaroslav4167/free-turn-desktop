@@ -64,6 +64,9 @@ func (s Status) Phase() Phase {
 }
 
 func (s Status) Description() string {
+	if s.State == "auth_required" {
+		return locale.Text("Требуется вход в VK", "VK sign-in required")
+	}
 	var label string
 	switch s.Phase() {
 	case Connecting:

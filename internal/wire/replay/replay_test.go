@@ -2,8 +2,21 @@ package replay
 
 import (
 	"sync"
+	"sync/atomic"
 	"testing"
 )
+
+func TestAcceptOnceRejectsConcurrentDuplicates(t *testing.T) {
+	f:=NewFilter()
+	var accepted atomic.Int32
+	var wg sync.WaitGroup
+	for range 100 {
+		wg.Add(1)
+		go func(){defer wg.Done();if f.AcceptOnce(42){accepted.Add(1)}}()
+	}
+	wg.Wait()
+	if got:=accepted.Load();got!=1 {t.Fatalf("accepted %d copies of one packet",got)}
+}
 
 func TestFilterSequential(t *testing.T) {
 	f := NewFilter()

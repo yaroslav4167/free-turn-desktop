@@ -3,6 +3,8 @@
 package wintunnel
 
 import (
+	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -10,12 +12,20 @@ import (
 	"github.com/samosvalishe/free-turn-proxy/mobile"
 )
 
-func TestWaitForConnectionCaptcha(t *testing.T) {
+func TestConnectionWaitHonorsCancellationBeforeReadingCore(t *testing.T) {
+	ctx,cancel:=context.WithCancel(t.Context())
+	cancel()
+	err:=waitForConnection(time.Minute,func()*mobile.Snapshot{t.Fatal("read core after cancellation");return nil},
+		time.Now,func(time.Duration){t.Fatal("slept after cancellation")},ctx.Err)
+	if !errors.Is(err,context.Canceled) {t.Fatal(err)}
+}
+
+func TestWaitForConnectionReleasesHostForAuth(t *testing.T) {
 	now := time.Unix(1, 0)
 	attempt := 0
 	err := waitForConnection(time.Second, func() *mobile.Snapshot {
 		attempt++
-		state := mobile.StateCaptcha
+		state := mobile.StateAuthRequired
 		if attempt > 5 {
 			state = mobile.StateConnecting
 		}
@@ -24,11 +34,8 @@ func TestWaitForConnectionCaptcha(t *testing.T) {
 		}
 		return &mobile.Snapshot{State: state}
 	}, func() time.Time { return now }, func(delay time.Duration) { now = now.Add(delay) })
-	if err != nil {
-		t.Fatal(err)
-	}
-	if now.Sub(time.Unix(1, 0)) <= time.Second {
-		t.Fatal("test did not exceed the initial deadline")
+	if !errors.Is(err, ErrVKAuthRequired) || attempt != 1 {
+		t.Fatalf("host could not release VPN routes for login: %v; attempts=%d", err, attempt)
 	}
 }
 

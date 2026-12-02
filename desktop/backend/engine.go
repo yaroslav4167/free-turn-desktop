@@ -17,6 +17,7 @@ import (
 
 // Status is a UI-friendly snapshot of the running (or last) session.
 type Status struct {
+	AuthRequired bool `json:"authRequired"`
 	State      string `json:"state"` // idle | connecting | connected | captcha | error
 	Streams    int    `json:"streams"`
 	Total      int    `json:"total"`
@@ -47,6 +48,11 @@ const (
 // bridges its callbacks to Wails frontend events. Only one session can run at a
 // time - that mirrors the core's own single "current session" model.
 type Engine struct {
+	connectMu sync.Mutex
+	authRequired bool
+	authError string
+	authCancel context.CancelFunc
+	authPresenter func(context.Context) (string, string, error)
 	ctx   context.Context
 	store *Store
 
@@ -89,7 +95,19 @@ func (e *Engine) SetContext(ctx context.Context) {
 }
 
 func (e *Engine) Connect(srv Server) (err error) {
+	return e.connect(srv, nil)
+}
+
+func (e *Engine) connect(srv Server, expected *uint64) (err error) {
+	e.connectMu.Lock()
+	defer e.connectMu.Unlock()
 	e.mu.Lock()
+	if expected != nil && *expected != e.planGeneration {
+		e.mu.Unlock()
+		return context.Canceled
+	}
+	if e.authCancel != nil { e.authCancel(); e.authCancel = nil }
+	e.authRequired, e.authError = false, ""
 	if e.planCancel != nil {
 		e.planCancel()
 	}
@@ -167,7 +185,9 @@ func (e *Engine) Connect(srv Server) (err error) {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		return wintunnel.ConnectWithOptions(cfg, srv.WgClientConf, DefaultTunnelMTU, wintunnel.ConnectionOptions{Routes: routeOverride, BypassLocalNetworks: !srv.RouteLocalNetworks}, func(stage string) { e.setProgress(generation, stage) }, exclusions...)
+		err := wintunnel.ConnectWithOptions(cfg, srv.WgClientConf, DefaultTunnelMTU, wintunnel.ConnectionOptions{Context: ctx, Routes: routeOverride, BypassLocalNetworks: !srv.RouteLocalNetworks}, func(stage string) { e.setProgress(generation, stage) }, exclusions...)
+		if errors.Is(err, wintunnel.ErrVKAuthRequired) { return nil }
+		return err
 	}
 	e.setProgress(generation, "relay")
 	return mobile.Start(cfg)
@@ -175,6 +195,8 @@ func (e *Engine) Connect(srv Server) (err error) {
 
 func (e *Engine) Disconnect() {
 	e.mu.Lock()
+	if e.authCancel != nil { e.authCancel(); e.authCancel = nil }
+	e.authRequired, e.authError = false, ""
 	e.planGeneration++
 	e.preparing, e.preparationFailed = false, false
 	e.progressStage, e.progressServerID = "", ""
@@ -214,6 +236,7 @@ func (e *Engine) ConnectionProgress() ConnectionProgress {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	stage := e.progressStage
+	if e.authRequired { return ConnectionProgress{"auth", e.serverID} }
 	snapshot := mobile.GetState()
 	if e.captchaURL != "" && snapshot.State != mobile.StateIdle && snapshot.State != mobile.StateError {
 		stage = "captcha"
@@ -230,6 +253,8 @@ func (e *Engine) TraySnapshot() (state string, streams, total int, captcha, prep
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	snapshot := mobile.GetState()
+	if e.authRequired { return "auth_required", 0, snapshot.Total, true, false, false }
+	if e.authError != "" { return "error", 0, 0, false, false, true }
 	captcha = e.captchaURL != "" && snapshot.State != mobile.StateIdle && snapshot.State != mobile.StateError
 	return snapshot.State, snapshot.Streams, snapshot.Total, captcha, e.preparing, e.preparationFailed
 }
@@ -251,6 +276,12 @@ func (e *Engine) Status() Status {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	snap := mobile.GetState()
+	if e.authRequired {
+		return Status{State: "auth_required", AuthRequired: true, ServerID: e.serverID}
+	}
+	if e.authError != "" {
+		return Status{State: mobile.StateError, ErrMsg: e.authError, ServerID: e.serverID}
+	}
 	serverID := e.serverID
 	txRate, rxRate := e.traffic.sample(snap.TxTotal, snap.RxTotal, time.Now())
 	if snap.State == mobile.StateIdle || snap.State == mobile.StateError {
@@ -304,11 +335,7 @@ func (e *Engine) OnState(state string, streams, total int, errMsg string) {
 	if e.ctx == nil {
 		return
 	}
-	e.mu.Lock()
-	serverID := e.serverID
-	captchaURL := e.captchaURL
-	e.mu.Unlock()
-	wailsruntime.EventsEmit(e.ctx, eventState, Status{State: state, Streams: streams, Total: total, ErrMsg: errMsg, ServerID: serverID, CaptchaURL: captchaURL})
+	wailsruntime.EventsEmit(e.ctx, eventState, e.Status())
 }
 
 func (e *Engine) OnLog(level, msg string, unixMillis int64) {

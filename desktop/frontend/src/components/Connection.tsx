@@ -12,6 +12,8 @@ import InfoTip from './InfoTip'
 import {desktop} from '../desktop'
 import {progressLabel} from '../connectionProgress'
 import {useEffect, useState} from 'react'
+import {VKAuthBanner} from './VKAccount'
+import type {VKAccountController} from '../useVKAccount'
 
 function rate(value: number): string {
   if (value >= 1024 * 1024) return (value / (1024 * 1024)).toFixed(1) + tr(' МБ/с', ' MB/s')
@@ -27,6 +29,7 @@ function bytes(value: number): string {
 }
 
 interface Props {
+  vkAccount: VKAccountController
   servers: backend.Server[]
   selected: backend.Server | null
   status: backend.Status
@@ -41,6 +44,7 @@ interface Props {
 }
 
 export default function Connection({
+  vkAccount,
   servers,
   selected,
   status,
@@ -98,7 +102,7 @@ export default function Connection({
         <button
           className={'power-button' + (active ? ' is-active' : '')}
           onClick={active ? onDisconnect : onConnect}
-          disabled={(!selected && !active) || (pending && !active)}
+          disabled={(!selected && !active) || (pending && !active) || (vkAccount.busy && !active)}
           aria-label={presentation.ariaLabel}
           aria-busy={presentation.busy}
           aria-pressed={connected}
@@ -124,6 +128,9 @@ export default function Connection({
           </span>
           <span className="power-action">{presentation.action}</span>
         </button>
+        {(active ? activeServer : selected)?.provider !== 'direct' &&
+          <VKAuthBanner vk={vkAccount} expired={status.state === 'auth_required'} />}
+        {vkAccount.error && !vkAccount.busy && <div className="notice error connection-error" role="alert">{vkAccount.error}</div>}
         <h2 aria-live="polite">{presentation.busy && progressLabel(stage) || presentation.heading}</h2>
         <p>
           {active

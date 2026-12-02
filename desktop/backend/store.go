@@ -17,6 +17,7 @@ import (
 // Server is a saved connection profile - one VK-call relay + VPS peer setup
 // the user can pick from the server list and connect to.
 type Server struct {
+	Bond bool `json:"bond,omitempty"`
 	ID       string   `json:"id"`
 	Name     string   `json:"name"`
 	Peer     string   `json:"peer"`
@@ -122,7 +123,7 @@ func NewStore() (*Store, error) {
 	return s, nil
 }
 
-// StateDir is where the core keeps its own state between runs (VK persona, TURN cred cache).
+// StateDir keeps private core state between runs, including the VK account session.
 func (s *Store) StateDir() string {
 	return filepath.Join(filepath.Dir(s.path), "core-state")
 }

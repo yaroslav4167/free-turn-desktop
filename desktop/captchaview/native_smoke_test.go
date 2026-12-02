@@ -28,11 +28,11 @@ func TestNativeCaptchaWindow(t *testing.T) {
 	probe, stillHere := make(chan bool, 1), make(chan struct{}, 1)
 	mediaDenied := make(chan bool, 1)
 	layoutOK := make(chan bool, 1)
-	css, err := os.ReadFile(filepath.Join("..", "..", "internal", "provider", "vk", "internal", "captcha", "manual", "layout.css"))
+	css, err := os.ReadFile(filepath.Join("testdata", "legacy-layout.css"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	injection, err := os.ReadFile(filepath.Join("..", "..", "internal", "provider", "vk", "internal", "captcha", "manual", "inject.js"))
+	injection, err := os.ReadFile(filepath.Join("testdata", "legacy-inject.js"))
 	if err != nil {
 		t.Fatal(err)
 	}

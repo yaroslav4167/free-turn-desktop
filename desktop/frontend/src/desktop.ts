@@ -19,6 +19,9 @@ export interface DesktopSettings {
 }
 
 interface DesktopAPI {
+  VKAccount(): Promise<VKAccount>
+  OpenVKLogin(): Promise<void>
+  ClearVKSession(): Promise<void>
   UpdateGuestShareVKLink(raw: string, vkLink: string): Promise<import('../wailsjs/go/models').backend.GuestShare>
   ReleaseHistory(): Promise<ReleaseHistoryEntry[]>
   ExportProfile(id: string): Promise<void>
@@ -47,6 +50,16 @@ interface DesktopAPI {
   RemoveVPNHelper(): Promise<void>
   MinimiseToTray(): Promise<void>
   Quit(): Promise<void>
+}
+
+export interface VKAccount {
+  active: boolean
+  busy: boolean
+  displayName: string
+  screenName: string
+  userId: number
+  avatar: string
+  error: string
 }
 
 export interface UpdateState {

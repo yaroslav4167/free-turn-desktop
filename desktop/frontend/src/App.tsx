@@ -25,7 +25,7 @@ import {desktopSettings} from './desktopSettings'
 import {watchStatus} from './status'
 import {EMPTY_TRAFFIC_HISTORY, recordTraffic} from './trafficHistory'
 import {tr} from './language'
-import CaptchaNotice from './components/CaptchaNotice'
+import {useVKAccount} from './useVKAccount'
 import ConfirmDialog, {type Confirmation} from './components/ConfirmDialog'
 
 const MAX_LOG_LINES = 500
@@ -50,6 +50,7 @@ function sameServer(a: backend.Server | null, b: backend.Server | null): boolean
 }
 
 export default function App() {
+  const vk = useVKAccount()
   const [servers, setServers] = useState<backend.Server[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState<backend.Server | null>(null)
@@ -178,7 +179,11 @@ export default function App() {
 
   const handleConnect = async (id = draft?.id) => {
     const target = id === draft?.id ? draft : servers.find(server => server.id === id)
-    if (!target || pending) return
+    if (!target || pending || vk.busy) return
+    if (target.provider === 'vk' && vk.account && !vk.account.active) {
+      await vk.signIn()
+      return
+    }
     if (id !== selectedId && !await selectServer(target.id)) return
     const request = ++connectionRequest.current
     setConnectError('')
@@ -213,7 +218,6 @@ export default function App() {
       <Navigation view={view} onChange={changeView} version={version} />
       <main className="workspace">
         {createPortal(<div className="notification-stack">
-          <CaptchaNotice url={status.captchaUrl || ''} connected={status.state === 'connected' && !pending} />
           {connectError && (
             <div className="app-error notice error" role="alert">
               <span>{connectError}</span>
@@ -230,6 +234,7 @@ export default function App() {
         </div>, document.body)}
         {view === 'connect' && (
           <Connection
+            vkAccount={vk}
             servers={servers}
             selected={savedSelected}
             status={status}
@@ -243,7 +248,7 @@ export default function App() {
             onEdit={() => setView('servers')}
           />
         )}
-        {settingsOpened && <DesktopPreferences version={version} active={view === 'settings'} servers={servers} selectedServerId={selectedId||undefined} onDialogChange={setSettingsDialogOpen} onProfilesRestored={async()=>{
+        {settingsOpened && <DesktopPreferences vkAccount={vk} connected={!['idle','error'].includes(status.state)||pending} version={version} active={view === 'settings'} servers={servers} selectedServerId={selectedId||undefined} onDialogChange={setSettingsDialogOpen} onProfilesRestored={async()=>{
           const list = await ListServers()
           setServers(list)
           setSelectedId(list.find(s=>s.id===selectedId)?.id ?? list[0]?.id ?? null)
@@ -306,7 +311,7 @@ export default function App() {
           </div>
         )}
       </main>
-      <UpdateNotice onOpen={() => changeView('settings')} blocked={!!confirmation || showAdd || settingsDialogOpen || !!status.captchaUrl || pending} />
+      <UpdateNotice onOpen={() => changeView('settings')} blocked={!!confirmation || showAdd || settingsDialogOpen || vk.busy || status.state === 'auth_required' || pending} />
       {confirmation && <ConfirmDialog request={confirmation} onAnswer={answerConfirmation} />}
       {showAdd && (
         <AddServerModal

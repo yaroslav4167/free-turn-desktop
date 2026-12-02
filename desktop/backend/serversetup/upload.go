@@ -24,9 +24,9 @@ import (
 // with `install --local-bin` - no outbound access from the VPS needed at all.
 
 const (
-	releasesBase = "https://github.com/purkalolka/free-turn-proxy/releases"
-	apiLatestURL = "https://api.github.com/repos/purkalolka/free-turn-proxy/releases/latest"
-	fallbackTag  = "v3.4.1"
+	releasesBase = "https://github.com/hackdiaz-dev/free-turn-proxy/releases"
+	apiLatestURL = "https://api.github.com/repos/hackdiaz-dev/free-turn-proxy/releases/latest"
+	fallbackTag  = "v5.0.0"
 )
 
 var (

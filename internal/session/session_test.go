@@ -12,13 +12,13 @@ import (
 	"github.com/samosvalishe/free-turn-proxy/internal/safego"
 )
 
-func newTestSession(t *testing.T, opts Options, captcha func() bool) *Session {
+func newTestSession(t *testing.T, opts Options, authPending func() bool) *Session {
 	t.Helper()
 	cfg := &config.Client{
 		TURN: config.TURNOpts{N: 2},
 		VK:   config.VKOpts{Links: []string{"a"}},
 	}
-	s, err := New(cfg, Deps{Options: opts, CaptchaActive: captcha})
+	s, err := New(cfg, Deps{Options: opts, AuthPending: authPending})
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
@@ -134,7 +134,7 @@ func TestWatchReportsConnected(t *testing.T) {
 	}
 }
 
-func TestWatchCaptchaSuspendsTimeout(t *testing.T) {
+func TestWatchAuthPendingSuspendsTimeout(t *testing.T) {
 	s := newTestSession(t, Options{
 		ConnectTimeout: 20 * time.Millisecond,
 		StatusInterval: 5 * time.Millisecond,
@@ -145,46 +145,14 @@ func TestWatchCaptchaSuspendsTimeout(t *testing.T) {
 	go func() { errCh <- s.watch(ctx, cancel) }()
 
 	time.Sleep(100 * time.Millisecond)
-	if got := s.Snapshot().Phase; got != PhaseCaptcha {
-		t.Fatalf("Phase = %q, want %q", got, PhaseCaptcha)
+	if got := s.Snapshot().Phase; got != PhaseAuthRequired {
+		t.Fatalf("Phase = %q, want %q", got, PhaseAuthRequired)
 	}
 	cancel()
 
 	if err := <-errCh; err != nil {
 		t.Fatalf("watch() error = %v, want nil", err)
 	}
-}
-
-func TestCaptchaOnAnotherLinkKeepsHealthyStreamsConnected(t *testing.T) {
-	s := newTestSession(t, Options{ConnectTimeout: 20 * time.Millisecond, StatusInterval: 2 * time.Millisecond}, func() bool { return true })
-	s.connected.Store(1)
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan error, 1)
-	go func() { done <- s.watch(ctx, cancel) }()
-	defer func() {
-		cancel()
-		if err := <-done; err != nil {
-			t.Errorf("watch: %v", err)
-		}
-	}()
-	wait := func(phase Phase, streams int) {
-		t.Helper()
-		deadline := time.Now().Add(time.Second)
-		for time.Now().Before(deadline) {
-			if snap := s.Snapshot(); snap.Phase == phase && snap.Streams == streams {
-				return
-			}
-			time.Sleep(time.Millisecond)
-		}
-		t.Fatalf("snapshot = %+v, want %s with %d streams", s.Snapshot(), phase, streams)
-	}
-	// One link is already usable while another is waiting for its captcha.
-	wait(PhaseConnected, 1)
-	// Only losing every usable stream makes captcha a blocking session phase.
-	s.connected.Store(0)
-	wait(PhaseCaptcha, 0)
-	s.connected.Store(1)
-	wait(PhaseConnected, 1)
 }
 
 type recordingObserver struct {
@@ -210,8 +178,11 @@ func TestObserverSeesOnlyChanges(t *testing.T) {
 	s.deps.Observer = obs
 
 	ctx, cancel := context.WithCancel(context.Background())
-	errCh := make(chan error, 1)
-	go func() { errCh <- s.watch(ctx, cancel) }()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_ = s.watch(ctx, cancel)
+	}()
 
 	time.Sleep(60 * time.Millisecond)
 	if got := obs.snapshot(); len(got) != 0 {
@@ -221,7 +192,7 @@ func TestObserverSeesOnlyChanges(t *testing.T) {
 	s.connected.Store(1)
 	time.Sleep(40 * time.Millisecond)
 	cancel()
-	<-errCh
+	<-done
 
 	got := obs.snapshot()
 	if len(got) != 1 || got[0] != PhaseConnected {
@@ -387,5 +358,20 @@ func TestReconnectRoutesByMode(t *testing.T) {
 	case <-udp.reconnectCh:
 	default:
 		t.Error("udp mode: reconnectCh empty")
+	}
+}
+
+func TestNewDirectIgnoresLinks(t *testing.T) {
+	cfg := &config.Client{
+		TURN:     config.TURNOpts{N: 2},
+		Provider: config.ProviderOpts{Name: config.ProviderDirect},
+		VK:       config.VKOpts{Links: []string{"a", "b"}},
+	}
+	s, err := New(cfg, Deps{})
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+	if got := s.Snapshot().Total; got != 2 {
+		t.Fatalf("Total = %d, want 2", got)
 	}
 }

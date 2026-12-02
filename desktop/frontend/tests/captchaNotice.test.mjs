@@ -5,17 +5,15 @@ import {connectionState} from '../src/connectionState.ts'
 
 const read = file => readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
 
-test('captcha action is independent of connection phase and visible on every screen', () => {
-  const notice = read('components/CaptchaNotice.tsx')
-  assert.match(notice, /if \(!url\) return null/)
-  assert.match(notice, /desktop\(\).OpenCaptcha\(\)/)
-  assert.match(notice, /desktop\(\).OpenCaptchaExternal\(\)/)
-  assert.doesNotMatch(notice, /BrowserOpenURL\(url\)/)
-  assert.doesNotMatch(notice, /state === 'captcha'/)
+test('VK login is inline below the power button and blocks update interruptions', () => {
+  const notice = read('components/VKAccount.tsx')
+  assert.match(notice, /vk\.signIn\(\)/)
+  assert.doesNotMatch(notice, /cookies|access_token|localStorage/)
   const app = read('App.tsx')
-  assert.match(app, /<CaptchaNotice url=\{status\.captchaUrl \|\| ''\}/)
-  assert.ok(app.indexOf('<CaptchaNotice') < app.indexOf("{view === 'connect'"))
-  assert.match(app,/blocked=\{!!confirmation \|\| showAdd \|\| settingsDialogOpen \|\| !!status.captchaUrl \|\| pending\}/)
+  assert.doesNotMatch(app, /<CaptchaNotice/)
+  assert.match(app,/vk\.busy \|\| status\.state === 'auth_required'/)
+  const connection = read('components/Connection.tsx')
+  assert.ok(connection.indexOf('<VKAuthBanner') > connection.indexOf('className={\'power-button\''))
 })
 
 test('connected captcha warning keeps disconnect action and uses amber rather than a disconnected state', () => {
@@ -44,9 +42,8 @@ test('verification opens automatically in an isolated child before normal deskto
   assert.match(notice,/onClick=\{\(\) => open\(true\)\}/)
 })
 
-test('manual captcha preference explicitly describes skipping the automatic attempt', () => {
+test('obsolete anonymous captcha setting is not offered with the v5 account authenticator', () => {
   const form=read('components/ServerForm.tsx')
-  assert.match(form,/checked=\{s.manualCaptcha\}/)
-  assert.match(form,/Пропускать авто-решение captcha/)
-  assert.match(form,/сначала пробует авто-решение и открывает окно только при необходимости/)
+  assert.doesNotMatch(form,/checked=\{s.manualCaptcha\}/)
+  assert.doesNotMatch(form,/Пропускать авто-решение captcha/)
 })

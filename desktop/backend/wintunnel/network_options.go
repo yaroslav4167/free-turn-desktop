@@ -1,6 +1,8 @@
 package wintunnel
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net/netip"
 	"strings"
@@ -8,7 +10,10 @@ import (
 	"github.com/samosvalishe/free-turn-proxy/mobile"
 )
 
+var ErrVKAuthRequired = errors.New("VK account sign-in required")
+
 type ConnectionOptions struct {
+	Context context.Context
 	Routes              string
 	BypassLocalNetworks bool
 }

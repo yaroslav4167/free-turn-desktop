@@ -251,7 +251,7 @@ func ConnectWithOptions(configJSON, wgConfigText string, mtu int, options Connec
 		return err
 	}
 
-	if err := waitConnected(connectTimeout); err != nil {
+	if err := waitConnectedWithContext(options.Context, connectTimeout); err != nil {
 		mobile.Stop()
 		flushInterface(luid)
 		mobile.SetProtect(nil)

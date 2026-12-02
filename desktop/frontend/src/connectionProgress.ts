@@ -9,6 +9,7 @@ export function progressLabel(stage: string): string {
     case 'relay': return tr('Подключение к VK / TURN…', 'Connecting to VK / TURN…')
     case 'routes': return tr('Настройка маршрутов и DNS…', 'Configuring routes and DNS…')
     case 'captcha': return tr('Ожидание проверки VK…', 'Waiting for VK verification…')
+    case 'auth': return tr('Ожидание входа в VK…', 'Waiting for VK sign-in…')
     default: return ''
   }
 }

@@ -26,7 +26,10 @@ func NewFilter() *Filter {
 func (f *Filter) Check(seq uint64) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	return f.checkLocked(seq)
+}
 
+func (f *Filter) checkLocked(seq uint64) bool {
 	if !f.started {
 		return true
 	}
@@ -51,7 +54,19 @@ func (f *Filter) Check(seq uint64) bool {
 func (f *Filter) Accept(seq uint64) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.acceptLocked(seq)
+}
 
+// AcceptOnce checks and commits atomically AFTER successful AEAD verification.
+func (f *Filter) AcceptOnce(seq uint64) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if !f.checkLocked(seq) { return false }
+	f.acceptLocked(seq)
+	return true
+}
+
+func (f *Filter) acceptLocked(seq uint64) {
 	if !f.started {
 		f.started = true
 		f.lastSeq = seq

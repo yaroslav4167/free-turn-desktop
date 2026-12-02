@@ -10,6 +10,8 @@ import {configureTheme, subscribeTheme, themeSnapshot} from '../theme'
 import ThemePicker from './ThemePicker'
 import {resolveStartupProfile} from '../autoConnectSettings'
 import DiagnosticsDialog from './DiagnosticsDialog'
+import VKAccountCard from './VKAccount'
+import type {VKAccountController} from '../useVKAccount'
 
 function PreferenceSwitch({id, title, hint, checked, disabled, onChange}: {
   id:string; title:string; hint:string; checked:boolean; disabled:boolean; onChange:(value:boolean)=>void
@@ -20,7 +22,7 @@ function PreferenceSwitch({id, title, hint, checked, disabled, onChange}: {
   </div>
 }
 
-export default function DesktopPreferences({version, active, servers, selectedServerId, onProfilesRestored, onDialogChange}: {version: string; active: boolean; servers: backend.Server[]; selectedServerId?: string; onProfilesRestored: () => Promise<void>; onDialogChange:(open:boolean)=>void}) {
+export default function DesktopPreferences({vkAccount, connected, version, active, servers, selectedServerId, onProfilesRestored, onDialogChange}: {vkAccount: VKAccountController; connected: boolean; version: string; active: boolean; servers: backend.Server[]; selectedServerId?: string; onProfilesRestored: () => Promise<void>; onDialogChange:(open:boolean)=>void}) {
   const [settings, setSettings] = useState<DesktopSettings | null>(() => desktopSettings.snapshot())
   const theme = useSyncExternalStore(subscribeTheme, themeSnapshot)
   const [busy, setBusy] = useState(false)
@@ -54,6 +56,7 @@ export default function DesktopPreferences({version, active, servers, selectedSe
     {error && <div className="notice error" role="alert">{error}</div>}
     {!settings && !error && <p>{tr('Загрузка настроек…', 'Loading settings…')}</p>}
     {settings && <>
+      {active && <VKAccountCard vk={vkAccount} connected={connected} onDialogChange={onDialogChange} />}
       <div className="settings-card">
         <h2><Icon name="settings" /> {tr('Поведение', 'Behavior')}</h2>
         <div className="preference-row language-row">

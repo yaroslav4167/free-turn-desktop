@@ -55,6 +55,8 @@ func (s Server) GuestLink(in GuestLinkInput) (string, error) {
 	}
 
 	link := ShareLink{
+		Bond: s.Bond,
+		ObfTimingMs: s.ObfTimingMs,
 		Provider:       s.Provider,
 		Peer:           s.Peer,
 		N:              s.N,

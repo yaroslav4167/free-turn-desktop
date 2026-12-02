@@ -116,7 +116,7 @@ func ConnectWithOptions(configJSON, wgConfigText string, mtu int, options Connec
 	if err = mobile.StartTunnelDevice(configJSON, dev, nil); err != nil {
 		return err
 	}
-	if err = waitConnected(connectTimeout); err != nil {
+	if err = waitConnectedWithContext(options.Context, connectTimeout); err != nil {
 		return err
 	}
 	reportProgress(progress, "routes")

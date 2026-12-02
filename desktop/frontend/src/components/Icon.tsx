@@ -1,7 +1,8 @@
 export type IconName =
-  'close' | 'power' | 'stop' | 'servers' | 'logs' | 'settings' | 'plus' | 'arrow' | 'download' | 'upload' | 'tray' | 'shield' | 'wrench'
+  'user' | 'close' | 'power' | 'stop' | 'servers' | 'logs' | 'settings' | 'plus' | 'arrow' | 'download' | 'upload' | 'tray' | 'shield' | 'wrench'
 
 const paths: Record<IconName, string> = {
+  user: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2a8 8 0 0 1 16 0v2',
   close: 'M6 6l12 12 M18 6L6 18',
   power: 'M12 3v9 M6.3 5.8a8 8 0 1 0 11.4 0',
   stop: 'M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z',

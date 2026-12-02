@@ -50,6 +50,7 @@ type CoreTurn struct {
 }
 
 type CoreProxy struct {
+	Bond bool `json:"bond,omitempty"`
 	Mode   string `json:"mode"`
 	Listen string `json:"listen"`
 }
@@ -57,7 +58,7 @@ type CoreProxy struct {
 type CoreVK struct {
 	Links          []string `json:"links"`
 	StreamsPerCred int      `json:"streamsPerCred"`
-	ManualCaptcha  bool     `json:"manualCaptcha"`
+	ManualCaptcha  bool     `json:"-"` // Retained in saved profiles only; v5 uses VK account sign-in.
 	Platform       string   `json:"platform"`
 }
 
@@ -111,7 +112,7 @@ func (s Server) ToCoreConfig() CoreConfig {
 			Host:      s.TurnHost,
 			Port:      s.TurnPort,
 		},
-		Proxy: CoreProxy{Mode: s.Mode, Listen: s.Listen},
+		Proxy: CoreProxy{Bond: s.Bond, Mode: s.Mode, Listen: s.Listen},
 		VK: CoreVK{
 			Links:          s.VKLinks,
 			StreamsPerCred: s.StreamsPerCred,

@@ -12,12 +12,12 @@ import (
 
 // ClientJSON - JSON-схема конфигурации клиента (gomobile).
 type ClientJSON struct {
-	Peer            string `json:"peer"`
-	ClientID        string `json:"clientId"`
 	DTLSFingerprint string `json:"dtlsFingerprint,omitempty"`
-	SubURL          string `json:"subUrl"`
-	Provider        string `json:"provider"`
-	Routes          bool   `json:"routes"`
+	Peer     string `json:"peer"`
+	ClientID string `json:"clientId"`
+	SubURL   string `json:"subUrl"`
+	Provider string `json:"provider"`
+	Routes   bool   `json:"routes"`
 
 	TURN   turnJSON   `json:"turn"`
 	Proxy  proxyJSON  `json:"proxy"`
@@ -44,6 +44,7 @@ type turnJSON struct {
 }
 
 type proxyJSON struct {
+	Bond   bool   `json:"bond,omitempty"`
 	Mode   string `json:"mode"`
 	Listen string `json:"listen"`
 }
@@ -51,7 +52,6 @@ type proxyJSON struct {
 type vkJSON struct {
 	Links          []string `json:"links"`
 	StreamsPerCred int      `json:"streamsPerCred"`
-	ManualCaptcha  bool     `json:"manualCaptcha"`
 	Platform       string   `json:"platform"`
 }
 
@@ -121,12 +121,12 @@ func ParseClientJSON(data []byte, overlayURI string) (*Client, error) {
 func defaultClientJSON() ClientJSON {
 	r := defaultRaw()
 	return ClientJSON{
-		Peer:            r.Peer,
-		ClientID:        r.ClientID,
 		DTLSFingerprint: r.DTLSFingerprint,
-		SubURL:          r.SubURL,
-		Provider:        r.Provider,
-		Routes:          r.Routes,
+		Peer:     r.Peer,
+		ClientID: r.ClientID,
+		SubURL:   r.SubURL,
+		Provider: r.Provider,
+		Routes:   r.Routes,
 		TURN: turnJSON{
 			N:         r.N,
 			Transport: r.Transport,
@@ -137,7 +137,6 @@ func defaultClientJSON() ClientJSON {
 		KCP:   kcpJSONFrom(r.KCP),
 		VK: vkJSON{
 			StreamsPerCred: r.StreamsPerCred,
-			ManualCaptcha:  r.ManualCaptcha,
 			Platform:       r.Platform,
 		},
 		Obf: obfJSON{
@@ -157,6 +156,7 @@ func defaultClientJSON() ClientJSON {
 
 func (j ClientJSON) toRaw() raw {
 	return raw{
+		DTLSFingerprint: j.DTLSFingerprint,
 		Turn:   j.TURN.Host,
 		Port:   j.TURN.Port,
 		Listen: j.Proxy.Listen,
@@ -169,22 +169,21 @@ func (j ClientJSON) toRaw() raw {
 		StreamsPerCred: j.VK.StreamsPerCred,
 		Transport:      j.TURN.Transport,
 		Mode:           j.Proxy.Mode,
+		Bond:           j.Proxy.Bond,
 
 		ObfProfile: j.Obf.Profile,
 		ObfKey:     j.Obf.Key,
 		ObfTiming:  time.Duration(j.Obf.TimingMs) * time.Millisecond,
 
-		ManualCaptcha: j.VK.ManualCaptcha,
-		Platform:      j.VK.Platform,
+		Platform: j.VK.Platform,
 
 		DNSMode:    j.DNS.Mode,
 		DNSServers: strings.Join(j.DNS.Servers, ","),
 
-		Debug:           j.Log.Debug,
-		ClientID:        j.ClientID,
-		DTLSFingerprint: j.DTLSFingerprint,
-		SubURL:          j.SubURL,
-		Routes:          j.Routes,
+		Debug:    j.Log.Debug,
+		ClientID: j.ClientID,
+		SubURL:   j.SubURL,
+		Routes:   j.Routes,
 
 		TunnelMode:   j.Tunnel.Mode,
 		TunnelConfig: j.Tunnel.Config,

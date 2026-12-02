@@ -54,7 +54,7 @@ CLIENTS_DIR="${PREFIX}/clients"
 CLIENTS_META="${CLIENTS_DIR}/clients.list"
 
 # Репозитории и ссылки
-REPO="purkalolka/free-turn-proxy"
+REPO="hackdiaz-dev/free-turn-proxy"
 IMAGE="ghcr.io/${REPO}"
 AWG_IMAGE="ghcr.io/purkalolka/freeturn-awg:latest"
 RELEASES_URL="https://github.com/${REPO}/releases"
@@ -2733,7 +2733,7 @@ install_cli_symlink() {
             cp -f "$cur_script" "$script_target" 2>/dev/null || true
         fi
     elif [ ! -f "$script_target" ]; then
-        local repo_raw="https://raw.githubusercontent.com/purkalolka/free-turn-proxy/main/scripts/install.sh"
+        local repo_raw="https://raw.githubusercontent.com/yaroslav4167/free-turn-desktop/main/scripts/install.sh"
         if command -v curl >/dev/null 2>&1; then
             curl -sSL "$repo_raw" -o "$script_target" 2>/dev/null || true
         elif command -v wget >/dev/null 2>&1; then

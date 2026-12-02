@@ -7,12 +7,24 @@
 
 static GtkWidget *window;
 static WebKitWebView *view;
+static gboolean auth_mode, reading_cookies;
+static const char *auth_error;
+static const char *cookie_urls[]={"https://id.vk.com/","https://vk.com/","https://login.vk.com/","https://id.vk.ru/","https://m.vk.ru/","https://vk.ru/","https://login.vk.ru/"};
+static int cookie_index;
+static GString *cookie_header;
+extern int ft_vk_session(char*, char*);
+extern void ft_vk_manual(void);
 static void emit(const char *event) { puts(event); fflush(stdout); }
 static gboolean allowed(const char *uri) {
     if (!strcmp(uri,"about:blank")) return TRUE;
     GUri *u = g_uri_parse(uri, G_URI_FLAGS_NONE, NULL);
     if (!u) return FALSE;
     const char *host = g_uri_get_host(u), *scheme = g_uri_get_scheme(u);
+    if (auth_mode) {
+        gboolean ok = scheme && !strcmp(scheme,"https") && !g_uri_get_userinfo(u) &&
+            (g_uri_get_port(u)==-1 || g_uri_get_port(u)==443) && host;
+        g_uri_unref(u); return ok;
+    }
     gboolean ok = scheme && !strcmp(scheme,"http") && !g_uri_get_userinfo(u) && g_uri_get_port(u)==8765 && host &&
         (!g_ascii_strcasecmp(host,"localhost") || !strcmp(host,"127.0.0.1") || !strcmp(host,"::1"));
     g_uri_unref(u);
@@ -21,7 +33,50 @@ static gboolean allowed(const char *uri) {
 static void close_window(void) { if (window) gtk_widget_destroy(window); }
 static void destroyed(GtkWidget *widget, gpointer data) { window=NULL; view=NULL; emit("CLOSED"); gtk_main_quit(); }
 static void reload_clicked(GtkButton *button, gpointer data) { if (view) webkit_web_view_reload(view); }
-static void external_clicked(GtkButton *button, gpointer data) { emit("EXTERNAL"); close_window(); }
+static void cookies_ready(GObject *manager, GAsyncResult *result, gpointer data) {
+    GError *error=NULL;
+    GList *cookies=webkit_cookie_manager_get_cookies_finish(WEBKIT_COOKIE_MANAGER(manager),result,&error);
+    if (window && view && !error) {
+        for (GList *p=cookies;p;p=p->next) {
+            SoupCookie *cookie=p->data;
+            const char *name=soup_cookie_get_name(cookie), *value=soup_cookie_get_value(cookie);
+            if (!name || !value || strpbrk(name,";=\r\n") || strpbrk(value,";\r\n")) continue;
+            if (cookie_header->len) g_string_append(cookie_header,"; ");
+            g_string_append_printf(cookie_header,"%s=%s",name,value);
+        }
+    }
+    g_list_free_full(cookies,(GDestroyNotify)soup_cookie_free);
+    if (error) g_error_free(error);
+    if (window && view && ++cookie_index<7) {
+        webkit_cookie_manager_get_cookies(WEBKIT_COOKIE_MANAGER(manager),cookie_urls[cookie_index],NULL,cookies_ready,NULL);
+        return;
+    }
+    if (window && view) {
+        const char *ua=webkit_settings_get_user_agent(webkit_web_view_get_settings(view));
+        ft_vk_session(cookie_header->str,(char*)(ua?ua:""));
+    }
+    reading_cookies=FALSE;
+    g_string_free(cookie_header,TRUE); cookie_header=NULL;
+}
+static void capture_auth(void) {
+    if (!view || reading_cookies) return;
+    reading_cookies=TRUE;
+    cookie_index=0;
+    cookie_header=g_string_new("");
+    WebKitCookieManager *manager=webkit_web_context_get_cookie_manager(webkit_web_view_get_context(view));
+    webkit_cookie_manager_get_cookies(manager,cookie_urls[0],NULL,cookies_ready,NULL);
+}
+static void external_clicked(GtkButton *button, gpointer data) {
+    if (!auth_mode) { emit("EXTERNAL"); close_window(); return; }
+    ft_vk_manual(); capture_auth();
+}
+static void loaded(WebKitWebView *webview, WebKitLoadEvent event, gpointer data) {
+    if (auth_mode && event==WEBKIT_LOAD_FINISHED) capture_auth();
+}
+static gboolean poll_auth(gpointer data) {
+    if (!window || !view) return G_SOURCE_REMOVE;
+    capture_auth(); return G_SOURCE_CONTINUE;
+}
 static gboolean load_failed(WebKitWebView *webview, WebKitLoadEvent event, const char *uri, GError *error, gpointer data) {
     // Cancellation is also reported when the user closes/reloads a page.
     if (g_error_matches(error, WEBKIT_NETWORK_ERROR, WEBKIT_NETWORK_ERROR_CANCELLED)) return TRUE;
@@ -33,6 +88,8 @@ static gboolean decide(WebKitWebView *webview, WebKitPolicyDecision *decision, W
         WebKitNavigationAction *action = webkit_navigation_policy_decision_get_navigation_action(WEBKIT_NAVIGATION_POLICY_DECISION(decision));
         const char *uri = webkit_uri_request_get_uri(webkit_navigation_action_get_request(action));
         if (!allowed(uri) || type==WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION) {
+            if (auth_mode && allowed(uri) && type==WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION)
+                webkit_web_view_load_uri(webview,uri);
             webkit_policy_decision_ignore(decision); return TRUE;
         }
     } else if (type==WEBKIT_POLICY_DECISION_TYPE_RESPONSE && !webkit_response_policy_decision_is_mime_type_supported(WEBKIT_RESPONSE_POLICY_DECISION(decision))) {
@@ -47,10 +104,18 @@ static gboolean command_on_main(gpointer data) {
     int command=GPOINTER_TO_INT(data);
     if (window && command==1) { gtk_window_deiconify(GTK_WINDOW(window)); gtk_window_present(GTK_WINDOW(window)); }
     if (command==2) close_window();
+    if (command==4 && auth_mode) close_window();
+    if (command==5 && auth_mode && window) {
+        GtkWidget *dialog=gtk_message_dialog_new(GTK_WINDOW(window),GTK_DIALOG_DESTROY_WITH_PARENT,GTK_MESSAGE_WARNING,GTK_BUTTONS_OK,"%s",auth_error);
+        g_signal_connect_swapped(dialog,"response",G_CALLBACK(gtk_widget_destroy),dialog);
+        gtk_widget_show(dialog);
+    }
     return G_SOURCE_REMOVE;
 }
 void ft_captcha_command(int command) { g_idle_add(command_on_main,GINT_TO_POINTER(command)); }
-int ft_captcha_run(const char *url, const char *title, const char *reload, const char *external) {
+int ft_captcha_run(const char *url, const char *title, const char *reload, const char *external, int auth, const char *notice) {
+    auth_mode=auth!=0;
+    auth_error=notice;
     g_set_prgname("freeturn");
     if (!gtk_init_check(NULL,NULL)) return 1;
     g_object_set(gtk_settings_get_default(),"gtk-application-prefer-dark-theme",TRUE,NULL);
@@ -87,11 +152,13 @@ int ft_captcha_run(const char *url, const char *title, const char *reload, const
     g_signal_connect(view,"permission-request",G_CALLBACK(deny_permission),NULL);
     g_signal_connect(view,"run-file-chooser",G_CALLBACK(deny_upload),NULL);
     g_signal_connect(view,"load-failed",G_CALLBACK(load_failed),NULL);
+    g_signal_connect(view,"load-changed",G_CALLBACK(loaded),NULL);
     gtk_box_pack_start(GTK_BOX(box),GTK_WIDGET(view),TRUE,TRUE,0);
     gtk_container_add(GTK_CONTAINER(window),box);
     gtk_widget_show_all(window);
     emit("READY");
     webkit_web_view_load_uri(view,url);
+    if (auth_mode) g_timeout_add_seconds(2,poll_auth,NULL);
     gtk_main();
     return 0;
 }

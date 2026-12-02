@@ -43,7 +43,7 @@ export default function ServerDetail({
 }: Props) {
   const STATE_LABEL: Record<string, string> = {
     idle: tr('Отключено', 'Disconnected'), connecting: tr('Подключение…', 'Connecting…'),
-    connected: tr('Подключено', 'Connected'), captcha: tr('Требуется captcha', 'Captcha required'), error: tr('Ошибка', 'Error'),
+    connected: tr('Подключено', 'Connected'), captcha: tr('Требуется captcha', 'Captcha required'), auth_required: tr('Требуется вход в VK', 'VK sign-in required'), error: tr('Ошибка', 'Error'),
   }
 
   const presentation = serverDetailState(server.id, status, pendingServerId)

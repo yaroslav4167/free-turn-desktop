@@ -6,10 +6,19 @@
 
 static NSWindow *window;
 static WKWebView *view;
+static BOOL auth_mode, reading_cookies;
+static NSString *auth_error;
+extern int ft_vk_session(char*, char*);
+extern void ft_vk_manual(void);
 static void emit(const char *event) { puts(event); fflush(stdout); }
 static BOOL allowed(NSURL *url) {
     if ([url.absoluteString isEqualToString:@"about:blank"]) return YES;
     NSString *host=url.host.lowercaseString;
+    if (auth_mode) {
+        return [url.scheme isEqualToString:@"https"] && !url.user && !url.password &&
+            (!url.port || url.port.intValue==443) &&
+            host.length>0;
+    }
     return [url.scheme isEqualToString:@"http"] && !url.user && !url.password && url.port.intValue==8765 &&
       ([host isEqualToString:@"localhost"] || [host isEqualToString:@"127.0.0.1"] || [host isEqualToString:@"::1"] || [host isEqualToString:@"[::1]"]);
 }
@@ -17,7 +26,44 @@ static BOOL allowed(NSURL *url) {
 @end
 @implementation FTCaptchaDelegate
 - (void)reload:(id)sender { [view reload]; }
-- (void)external:(id)sender { emit("EXTERNAL"); [window close]; }
+- (void)captureAuth {
+    if (!view || reading_cookies) return;
+    reading_cookies=YES;
+    [view.configuration.websiteDataStore.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie*> *cookies) {
+        if (!view || !window) { reading_cookies=NO; return; }
+        NSMutableArray *parts=[NSMutableArray array];
+        for (NSString *host in @[@"id.vk.com",@"vk.com",@"login.vk.com",@"id.vk.ru",@"m.vk.ru",@"vk.ru",@"login.vk.ru"]) {
+          for (NSHTTPCookie *c in cookies) {
+            NSString *domain=c.domain.lowercaseString;
+            BOOL subdomains=[domain hasPrefix:@"."];
+            if (subdomains) domain=[domain substringFromIndex:1];
+            if (![host isEqualToString:domain] && !(subdomains && [host hasSuffix:[@"." stringByAppendingString:domain]])) continue;
+            if (![c.path isEqualToString:@"/"] || (c.expiresDate && [c.expiresDate timeIntervalSinceNow]<=0)) continue;
+            if ([c.name rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@";=\r\n"]].location!=NSNotFound ||
+                [c.value rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@";\r\n"]].location!=NSNotFound) continue;
+            [parts addObject:[NSString stringWithFormat:@"%@=%@",c.name,c.value]];
+          }
+        }
+        NSString *header=[[parts componentsJoinedByString:@"; "] copy];
+        [view evaluateJavaScript:@"navigator.userAgent" completionHandler:^(id ua, NSError *error) {
+            reading_cookies=NO;
+            if (view && window && !error && [ua isKindOfClass:[NSString class]] &&
+                ft_vk_session((char*)header.UTF8String,(char*)[ua UTF8String])) [window close];
+            [header release];
+        }];
+    }];
+}
+- (void)external:(id)sender {
+    if (!auth_mode) { emit("EXTERNAL"); [window close]; return; }
+    ft_vk_manual(); [self captureAuth];
+}
+- (void)webView:(WKWebView *)webview didFinishNavigation:(WKNavigation *)navigation {
+    if (auth_mode) [self captureAuth];
+}
+- (void)pollAuth:(NSTimer *)timer {
+    if (!window || !view) { [timer invalidate]; return; }
+    [self captureAuth];
+}
 - (void)windowWillClose:(NSNotification *)notification {
     emit("CLOSED");
     window=nil; view=nil;
@@ -25,6 +71,9 @@ static BOOL allowed(NSURL *url) {
     [NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:NO];
 }
 - (void)webView:(WKWebView *)webview decidePolicyForNavigationAction:(WKNavigationAction *)action decisionHandler:(void (^)(WKNavigationActionPolicy))handler {
+    if (auth_mode && !action.targetFrame && allowed(action.request.URL)) {
+        [webview loadRequest:action.request]; handler(WKNavigationActionPolicyCancel); return;
+    }
     handler(allowed(action.request.URL) && action.targetFrame!=nil ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
 }
 - (void)webView:(WKWebView *)webview decidePolicyForNavigationResponse:(WKNavigationResponse *)response decisionHandler:(void (^)(WKNavigationResponsePolicy))handler {
@@ -47,9 +96,16 @@ void ft_captcha_command(int command) {
     dispatch_async(dispatch_get_main_queue(), ^{
         if (command==1 && window) { [window deminiaturize:nil]; [NSApp activateIgnoringOtherApps:YES]; [window makeKeyAndOrderFront:nil]; }
         if (command==2 && window) [window close];
+        if (command==4 && auth_mode && window) [window close];
+        if (command==5 && auth_mode && window) {
+            NSAlert *alert=[NSAlert new]; alert.messageText=window.title; alert.informativeText=auth_error;
+            [alert beginSheetModalForWindow:window completionHandler:nil]; [alert release];
+        }
     });
 }
-int ft_captcha_run(const char *url, const char *title, const char *reload, const char *external) {
+int ft_captcha_run(const char *url, const char *title, const char *reload, const char *external, int auth, const char *notice) {
+    auth_mode=auth!=0;
+    auth_error=[[NSString alloc] initWithUTF8String:notice];
     @autoreleasepool {
         [NSApplication sharedApplication];
         // A standalone task-switcher entry keeps verification recoverable
@@ -79,6 +135,7 @@ int ft_captcha_run(const char *url, const char *title, const char *reload, const
         [window center]; [window makeKeyAndOrderFront:nil]; [NSApp activateIgnoringOtherApps:YES];
         emit("READY");
         [view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:[NSString stringWithUTF8String:url]]]];
+        if (auth_mode) [NSTimer scheduledTimerWithTimeInterval:2 target:delegate selector:@selector(pollAuth:) userInfo:nil repeats:YES];
         [NSApp run];
         [delegate release]; [config release];
     }

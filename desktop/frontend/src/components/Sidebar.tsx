@@ -37,7 +37,7 @@ export default function Sidebar({servers, selectedId, activeState, activeServerI
   }, [menu])
   const menuServer = servers.find(server => server.id === menu?.id)
   const menuActive = menu?.id === activeServerId && !['idle', 'error'].includes(activeState)
-  const busy = pendingServerId !== null || ['connecting', 'captcha'].includes(activeState)
+  const busy = pendingServerId !== null || ['connecting', 'captcha', 'auth_required'].includes(activeState)
   const menuAction = (action: () => void) => {
     setMenu(null)
     trigger.current?.focus()

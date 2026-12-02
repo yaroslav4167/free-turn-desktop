@@ -18,7 +18,7 @@ type DiagnosticEvent struct {
 
 func safeState(state string) string {
 	switch state {
-	case "idle", "error", "connecting", "connected", "captcha":
+	case "idle", "error", "connecting", "connected", "captcha", "auth_required":
 		return state
 	}
 	return "unknown"

@@ -3,6 +3,7 @@
 package wintunnel
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"time"
@@ -11,17 +12,25 @@ import (
 )
 
 // The platform wrapper must not abort before the core's own deadline expires.
-const connectTimeout = mobile.DefaultConnectTimeout + 15*time.Second
+const connectTimeout = 75*time.Second
 
 func waitConnected(timeout time.Duration) error {
 	return waitForConnection(timeout, mobile.GetState, time.Now, time.Sleep)
 }
 
-// Captcha is a user interaction, not a stalled network handshake. Start a new
-// network budget while waiting for it, just as the core's watchdog does.
-func waitForConnection(timeout time.Duration, state func() *mobile.Snapshot, now func() time.Time, sleep func(time.Duration)) error {
+func waitConnectedWithContext(ctx context.Context, timeout time.Duration) error {
+	if ctx == nil { ctx = context.Background() }
+	return waitForConnection(timeout, mobile.GetState, time.Now, time.Sleep, ctx.Err)
+}
+
+// Return control to the host for login. The host releases the TUN routes before
+// opening its isolated WebView, then retries connection with verified cookies.
+func waitForConnection(timeout time.Duration, state func() *mobile.Snapshot, now func() time.Time, sleep func(time.Duration), cancelled ...func() error) error {
 	deadline := now().Add(timeout)
 	for {
+		for _, check := range cancelled {
+			if err := check(); err != nil { return err }
+		}
 		snapshot := state()
 		switch snapshot.State {
 		case mobile.StateConnected:
@@ -30,8 +39,8 @@ func waitForConnection(timeout time.Duration, state func() *mobile.Snapshot, now
 			return fmt.Errorf("VPN session failed: %s", snapshot.ErrMsg)
 		case mobile.StateIdle:
 			return errors.New("VPN session stopped before connecting")
-		case mobile.StateCaptcha:
-			deadline = now().Add(timeout)
+		case mobile.StateAuthRequired:
+			return ErrVKAuthRequired
 		}
 		if !now().Before(deadline) {
 			return fmt.Errorf("VPN did not connect within %s", timeout)

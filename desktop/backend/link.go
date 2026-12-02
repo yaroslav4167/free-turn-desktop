@@ -28,6 +28,8 @@ type linkKCP struct {
 
 // linkPayload is the base64url(json) payload of a freeturn:// link, per docs/uri.md.
 type linkPayload struct {
+	Bond bool `json:"bond,omitempty"`
+	TimingMs int `json:"timing,omitempty"`
 	V              int      `json:"v"`
 	Provider       string   `json:"provider"`
 	Peer           string   `json:"peer"`
@@ -58,6 +60,8 @@ type linkPayload struct {
 
 // ShareLink is the decoded/editable form of a freeturn:// link.
 type ShareLink struct {
+	Bond bool `json:"bond,omitempty"`
+	ObfTimingMs int `json:"obfTimingMs,omitempty"`
 	Provider       string      `json:"provider"`
 	Peer           string      `json:"peer"`
 	Transport      string      `json:"transport"`
@@ -108,6 +112,8 @@ func ParseShareLink(raw string) (*ShareLink, error) {
 	}
 
 	link := &ShareLink{
+		Bond: p.Bond,
+		ObfTimingMs: p.TimingMs,
 		Provider:       p.Provider,
 		Peer:           p.Peer,
 		Transport:      p.Transport,
@@ -140,6 +146,7 @@ func ParseShareLink(raw string) (*ShareLink, error) {
 // Encode renders the link as freeturn://base64url(json), omitting empty/default fields.
 func (l ShareLink) Encode() (string, error) {
 	p := linkPayload{
+		Bond: l.Bond,
 		V: linkVersion, Provider: l.Provider, Peer: l.Peer,
 		Transport: l.Transport, Mode: l.Mode,
 		N: l.N, StreamsPerCred: l.StreamsPerCred, ClientID: l.ClientID,
@@ -148,6 +155,7 @@ func (l ShareLink) Encode() (string, error) {
 		Fingerprint: l.Fingerprint,
 	}
 	if l.ObfProfile != "" && l.ObfProfile != "none" {
+		p.TimingMs = l.ObfTimingMs
 		p.Obf = l.ObfProfile
 		p.Key = l.ObfKey
 	}
@@ -171,6 +179,8 @@ func (l ShareLink) Encode() (string, error) {
 // link leaves empty/zero keep the profile's current value), mirroring how a guest
 // merges an owner's share link into their own local profile.
 func (l ShareLink) ApplyTo(s Server) Server {
+	s.Bond = l.Bond
+	s.ObfTimingMs = l.ObfTimingMs
 	s.Provider = l.Provider
 	s.Peer = l.Peer
 	if l.Transport != "" {

@@ -17,12 +17,16 @@ const (
 )
 
 // EventSink - приёмник событий сессии, реализуемый хостом (Java/ObjC).
-// OnLog может вызываться конкурентно; методы не должны блокировать исполнение.
+// Методы не должны блокировать исполнение.
 type EventSink interface {
 	OnState(state string, streams, total int, errMsg string)
 	OnLog(level, msg string, unixMillis int64)
-	// OnCaptcha передаёт URL для решения капчи вручную (пустой url - закрыть окно).
-	OnCaptcha(url string)
+	// OnVKAuthRequired сигнализирует о необходимости входа в учётную запись VK
+	// (нет кук или сессия истекла). Хост передаёт куки через SetVKSession или
+	// отменяет ожидание через CancelVKAuth.
+	OnVKAuthRequired()
+	// OnVKCookiesUpdated передаёт обновлённую строку Cookie после ротации Set-Cookie.
+	OnVKCookiesUpdated(cookies string)
 }
 
 var sink atomic.Pointer[EventSink]
@@ -43,9 +47,15 @@ func currentSink() EventSink {
 	return nil
 }
 
-func emitCaptcha(url string) {
+func emitVKAuthRequired() {
 	if s := currentSink(); s != nil {
-		s.OnCaptcha(url)
+		s.OnVKAuthRequired()
+	}
+}
+
+func emitVKCookiesUpdated(cookies string) {
+	if s := currentSink(); s != nil {
+		s.OnVKCookiesUpdated(cookies)
 	}
 }
 
@@ -68,7 +78,9 @@ type sinkLogger struct {
 func (l *sinkLogger) write(level, format string, v ...any) {
 	msg := fmt.Sprintf(format, v...)
 	now := time.Now()
-	l.buf.append(now.Format("15:04:05") + " [" + level + "] " + msg)
+	if !logBufOff.Load() {
+		l.buf.append(now.Format("15:04:05") + " [" + level + "] " + msg)
+	}
 	if s := currentSink(); s != nil {
 		s.OnLog(level, msg, now.UnixMilli())
 	}
