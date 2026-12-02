@@ -143,8 +143,16 @@ func SetVKSession(cookies, userAgent string) error {
 	vkSession = parsed
 	vkSessionGen++
 	acc := activeAccount
+	stale := make([]*vk.Account,0,len(vkAccounts))
+	for account := range vkAccounts {
+		if account != acc { stale = append(stale,account) }
+	}
 	vkSessionMu.Unlock()
 
+	// A stopped account can still be finishing an HTTP request. Invalidate its
+	// cookie generation before saving a different login, so late rotation
+	// cannot overwrite the newly selected account on disk.
+	for _, account := range stale { _ = account.ClearSession() }
 	if acc != nil {
 		return acc.SetSession(parsed.Cookies, parsed.UserAgent)
 	}

@@ -101,6 +101,7 @@ func listen(cfg *config.Server, addr *net.UDPAddr, logger logx.Logger) (net.List
 	if err != nil {
 		return nil, fmt.Errorf("self-signed cert: %w", err)
 	}
+	logger.Infof("DTLS Certificate SHA-256 Fingerprint: sha256:%s", dtlsdial.CertificateFingerprint(certificate))
 	dtlsOpts := []dtls.ServerOption{
 		dtls.WithCertificates(certificate),
 		dtls.WithExtendedMasterSecret(dtls.RequireExtendedMasterSecret),
