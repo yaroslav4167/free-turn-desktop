@@ -127,6 +127,9 @@ func (a *App) loginVK(parent context.Context) (string, string, error) {
 			return captchaview.VKSession{}, errors.New("VK sign-in verification failed")
 		}
 		profile = info
+		a.vkMu.Lock()
+		if a.vkLogin == task { task.errorText = "" }
+		a.vkMu.Unlock()
 		avatar = fetchVKAvatar(checkCtx, info.PhotoURL)
 		return captchaview.VKSession{Cookies: verified.Cookies, UserAgent: verified.UserAgent}, nil
 	})

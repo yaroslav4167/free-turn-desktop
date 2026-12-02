@@ -75,6 +75,8 @@ func verifyProfile(ctx context.Context, client httpDoer, p browserprofile.Profil
 		if u.HasPhoto == nil || *u.HasPhoto != 0 {
 			out.PhotoURL = u.Photo200
 			if out.PhotoURL == "" { out.PhotoURL = u.Photo100 }
+			lower := strings.ToLower(out.PhotoURL)
+			if strings.Contains(lower,"/images/camera_") || strings.Contains(lower,"/images/deactivated_") { out.PhotoURL = "" }
 		}
 	}
 	if ctx.Err() != nil { return SessionData{}, UserProfile{}, ctx.Err() }
