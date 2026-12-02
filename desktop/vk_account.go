@@ -40,6 +40,7 @@ type vkLoginTask struct {
 	cancel    context.CancelFunc
 	commands  chan string
 	errorText string
+	manual    bool
 }
 
 func (a *App) vkProfilePath() string {
@@ -82,6 +83,10 @@ func (a *App) VKAccount() VKAccount {
 func (a *App) OpenVKLogin() error {
 	a.vkMu.Lock()
 	if task := a.vkLogin; task != nil {
+		if task.manual {
+			a.vkMu.Unlock()
+			return errors.New(locale.Text("Дождитесь проверки cookies.", "Wait for cookie verification to finish."))
+		}
 		select {
 		case task.commands <- "focus":
 		default:
@@ -161,18 +166,95 @@ func (a *App) loginVK(parent context.Context) (string, string, error) {
 		}
 		return "", "", errors.New(locale.Text("Вход в VK не завершён.", "VK sign-in was not completed."))
 	}
+	if err := a.saveVKLogin(ctx, task, revision, vk.SessionData{Cookies: session.Cookies, UserAgent: session.UserAgent}, profile, avatar); err != nil {
+		return "", "", err
+	}
+	return session.Cookies, session.UserAgent, nil
+}
+
+// Cookies are accepted only from an explicit settings dialog. They are never
+// returned over Wails or included in errors, logs, events or profile exports.
+func (a *App) ImportVKCookies(raw string) error {
+	return a.importVKCookies(raw, func(ctx context.Context, data vk.SessionData) (vk.SessionData, vk.UserProfile, error) {
+		return vk.VerifySession(ctx, dnsdial.AppDialer("auto"), data.Cookies, data.UserAgent)
+	})
+}
+
+func parseManualVKCookies(raw string) (vk.SessionData, error) {
+	if len(raw) > 64*1024 {
+		return vk.SessionData{}, errors.New("invalid cookie input")
+	}
+	data, err := vk.ParseSessionInput(raw)
+	if err != nil || len(data.Cookies) > 48*1024 || len(data.UserAgent) > 2048 || strings.ContainsAny(data.Cookies+data.UserAgent, "\r\n\x00") {
+		return vk.SessionData{}, errors.New("invalid cookie input")
+	}
+	return data, nil
+}
+
+func (a *App) importVKCookies(raw string, verify func(context.Context, vk.SessionData) (vk.SessionData, vk.UserProfile, error)) error {
+	data, err := parseManualVKCookies(raw)
+	if err != nil {
+		return errors.New(locale.Text("Вставьте строку Cookie или содержимое vk_session.json.", "Paste a Cookie header or the contents of vk_session.json."))
+	}
+	if a.ctx == nil {
+		return errors.New("application is not ready")
+	}
+	a.vkMu.Lock()
+	if a.vkLogin != nil {
+		a.vkMu.Unlock()
+		return errors.New(locale.Text("Сначала завершите текущий вход в VK.", "Finish the current VK sign-in first."))
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 35*time.Second)
+	task := &vkLoginTask{cancel: cancel, manual: true}
+	a.vkRevision++
+	revision := a.vkRevision
+	a.vkLogin = task
+	a.vkMu.Unlock()
+	defer func() {
+		cancel()
+		a.vkMu.Lock()
+		if a.vkLogin == task {
+			a.vkLogin = nil
+		}
+		a.vkMu.Unlock()
+	}()
+	// As with native sign-in, a failed tunnel must not capture verification.
+	// The settings dialog warns before the explicit Verify action.
+	a.engine.Disconnect()
+	verified, profile, err := verify(ctx, data)
+	if ctx.Err() != nil {
+		if errors.Is(ctx.Err(), context.Canceled) {
+			return nil // Cancellation preserves the previous session and metadata.
+		}
+		return errors.New(locale.Text("Проверка заняла слишком много времени. Проверьте интернет и повторите.", "Verification timed out. Check your internet connection and try again."))
+	}
+	if err != nil {
+		if errors.Is(err, vk.ErrSessionExpired) || errors.Is(err, vk.ErrSessionRequired) {
+			return errors.New(locale.Text("Cookies недействительны или истекли. Скопируйте их после входа в VK.", "Cookies are invalid or expired. Copy them after signing in to VK."))
+		}
+		return errors.New(locale.Text("Не удалось проверить cookies. Проверьте интернет и повторите.", "Could not verify cookies. Check your internet connection and try again."))
+	}
+	avatar := fetchVKAvatar(ctx, profile.PhotoURL)
+	err = a.saveVKLogin(ctx, task, revision, verified, profile, avatar)
+	if errors.Is(err, context.Canceled) {
+		return nil
+	}
+	return err
+}
+
+func (a *App) saveVKLogin(ctx context.Context, task *vkLoginTask, revision uint64, session vk.SessionData, profile vk.UserProfile, avatar string) error {
 	a.vkMu.Lock()
 	defer a.vkMu.Unlock()
 	if ctx.Err() != nil || a.vkRevision != revision || a.vkLogin != task {
-		return "", "", context.Canceled
+		return context.Canceled
 	}
 	if err := mobile.SetVKSession(session.Cookies, session.UserAgent); err != nil {
-		return "", "", errors.New(locale.Text("Не удалось сохранить сессию VK.", "Could not save the VK session."))
+		return errors.New(locale.Text("Не удалось сохранить сессию VK.", "Could not save the VK session."))
 	}
 	a.vkProfile = &VKAccount{DisplayName: profile.DisplayName, ScreenName: profile.ScreenName, UserID: profile.UserID, Avatar: avatar}
 	b, _ := json.Marshal(a.vkProfile)
 	_ = writePrivateFile(a.vkProfilePath(), b)
-	return session.Cookies, session.UserAgent, nil
+	return nil
 }
 
 // UI asks for confirmation before this action. As on Android, signing out also

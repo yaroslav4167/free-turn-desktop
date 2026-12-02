@@ -8,7 +8,9 @@ const read = file => readFileSync(new URL('../src/' + file, import.meta.url), 'u
 test('VK login is inline below the power button and blocks update interruptions', () => {
   const notice = read('components/VKAccount.tsx')
   assert.match(notice, /vk\.signIn\(\)/)
-  assert.doesNotMatch(notice, /cookies|access_token|localStorage/)
+  assert.doesNotMatch(notice, /account\??\.cookies|access_token|localStorage/)
+  const banner = notice.slice(notice.indexOf('export function VKAuthBanner'), notice.indexOf('export default function VKAccountCard'))
+  assert.doesNotMatch(banner, /VKCookiesDialog|importCookies/)
   const app = read('App.tsx')
   assert.doesNotMatch(app, /<CaptchaNotice/)
   assert.match(app,/vk\.busy \|\| status\.state === 'auth_required'/)

@@ -8,6 +8,7 @@ export interface VKAccountController {
   dismissError: () => void
   signIn: () => Promise<void>
   signOut: () => Promise<void>
+  importCookies: (raw: string) => Promise<void>
 }
 
 export function useVKAccount(): VKAccountController {
@@ -42,11 +43,14 @@ export function useVKAccount(): VKAccountController {
     const timer = setTimeout(dismissError, 8000)
     return () => clearTimeout(timer)
   }, [currentError, dismissError])
-  const run = async (action: () => Promise<void>) => {
+  const run = async (action: () => Promise<void>, reportError = true) => {
     actions.current++
     setBusy(true); setError(''); setDismissedError(''); revision.current++
     try { await action() }
-    catch (e) { if (mounted.current) setError(String(e).replace(/^Error:\s*/, '')) }
+    catch (e) {
+      if (!reportError) throw e // Manual-input errors belong only to its dialog.
+      if (mounted.current) setError(String(e).replace(/^Error:\s*/, ''))
+    }
     finally {
       actions.current--
       if (mounted.current) { setBusy(actions.current > 0); await refresh() }
@@ -56,5 +60,6 @@ export function useVKAccount(): VKAccountController {
     account, busy: busy || !!account?.busy, error: currentError === dismissedError ? '' : currentError, dismissError,
     signIn: () => run(() => desktop().OpenVKLogin()),
     signOut: () => run(() => desktop().ClearVKSession()),
+    importCookies: raw => run(() => desktop().ImportVKCookies(raw), false),
   }
 }

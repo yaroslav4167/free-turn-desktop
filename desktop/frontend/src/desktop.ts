@@ -21,6 +21,7 @@ export interface DesktopSettings {
 interface DesktopAPI {
   VKAccount(): Promise<VKAccount>
   OpenVKLogin(): Promise<void>
+  ImportVKCookies(raw: string): Promise<void>
   ClearVKSession(): Promise<void>
   UpdateGuestShareVKLink(raw: string, vkLink: string): Promise<import('../wailsjs/go/models').backend.GuestShare>
   ReleaseHistory(): Promise<ReleaseHistoryEntry[]>

@@ -53,23 +53,44 @@
 .vk-auth-banner {
   display: flex; align-items: center; gap: 12px; text-align: left;
   width: min(100%, 440px); box-sizing: border-box; margin: 22px auto 0;
-  padding: 14px 16px; border-radius: 18px;
-  background: var(--accent-dim); color: var(--text);
+  padding: 12px 14px; border-radius: 13px;
+  border: 1px solid var(--border); background: var(--bg-input); color: var(--text);
 }
 .vk-auth-banner > svg { flex-shrink: 0; color: var(--accent); }
+.vk-auth-mark { flex-shrink: 0; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--accent-dim); color: var(--accent); font-size: 12px; font-weight: 750; letter-spacing: -1px; }
 .vk-auth-banner > div { flex: 1; min-width: 0; }
-.vk-auth-banner strong { font-size: 14px; }
+.vk-auth-banner strong { font-size: 13px; font-weight: 600; }
 .vk-auth-banner p { margin: 4px 0 0; color: var(--text-dim); font-size: 12px; line-height: 1.4; }
 .vk-auth-banner .btn { flex-shrink: 0; }
 .vk-auth-banner.expired { background: var(--captcha-bg); border: 1px solid var(--captcha-border); }
-.vk-account-heading { display: flex; align-items: center; gap: 16px; }
-.vk-account-heading h2 { margin: 0 0 4px; }
-.vk-avatar { width: 56px; height: 56px; flex-shrink: 0; display: grid; place-items: center; overflow: hidden; border-radius: 20px; background: var(--accent-dim); color: var(--accent); }
+.vk-account-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.vk-account-heading { display: flex; align-items: center; gap: 14px; flex: 1 1 180px; min-width: 0; }
+.vk-account-identity { min-width: 0; }
+.vk-account-card .vk-account-heading h2 { margin: 0 0 3px; overflow-wrap: anywhere; font-weight: 600; }
+.vk-avatar { width: 54px; height: 54px; flex-shrink: 0; display: grid; place-items: center; overflow: hidden; border-radius: 18px; background: var(--accent-dim); color: var(--accent); }
 .vk-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.vk-account-handle { color: var(--accent); font-size: 13px; margin: 0 0 6px; }
-.vk-session-pill { display: inline-block; padding: 3px 9px; border-radius: 20px; background: var(--bg-input); color: var(--text-dim); font-size: 12px; }
-.vk-session-pill.authorized { background: var(--power-connected-fill); color: var(--power-connected-text); }
-.vk-account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.vk-account-card .vk-account-handle { color: var(--text-dim); font-size: 12px; margin: 0 0 4px; overflow-wrap: anywhere; }
+.vk-session-pill { display: inline-flex; align-items: center; gap: 6px; color: var(--text-dim); font-size: 11px; }
+.vk-session-pill.authorized { color: var(--connected-text); }
+.vk-session-pill.authorized::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.vk-account-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-left: auto; }
+.vk-account-primary-actions, .vk-account-secondary-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.vk-account-card .vk-account-note { border-top: 1px solid var(--border); padding-top: 13px; margin-top: 16px; font-size: 12px; }
+.vk-cookies-action { padding: 3px 0; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 12px; cursor: pointer; }
+.vk-cookies-action:hover:not(:disabled) { color: var(--accent); }
+.vk-cookies-action:disabled { opacity: .5; cursor: not-allowed; }
+.modal.vk-cookies-dialog { width: min(560px, calc(100vw - 32px)); }
+.vk-cookies-dialog p { color: var(--text-dim); font-size: 12px; line-height: 1.6; }
+.vk-cookies-dialog textarea { width: 100%; resize: vertical; font-family: monospace; font-size: 12px; }
+.vk-cookies-dialog .vk-cookies-warning { color: var(--text); }
+.vk-cookies-help { font-size: 12px; margin-top: 12px; }
+.vk-cookies-help summary { color: var(--accent); cursor: pointer; }
+@media (max-width: 520px) {
+  .vk-auth-banner { gap: 10px; flex-wrap: wrap; }
+  .vk-auth-banner .btn { margin-left: 44px; }
+  .vk-account-actions { width: 100%; align-items: flex-start; margin-left: 68px; }
+  .vk-account-primary-actions, .vk-account-secondary-actions { justify-content: flex-start; }
+}
 .vk-account-error { display: flex; align-items: center; gap: 12px; }
 .vk-account-error > span { flex: 1; min-width: 0; }
 .vk-account-error > button { flex-shrink: 0; }
