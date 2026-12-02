@@ -17,7 +17,7 @@ import (
 // Server is a saved connection profile - one VK-call relay + VPS peer setup
 // the user can pick from the server list and connect to.
 type Server struct {
-	Bond bool `json:"bond,omitempty"`
+	Bond     bool     `json:"bond,omitempty"`
 	ID       string   `json:"id"`
 	Name     string   `json:"name"`
 	Peer     string   `json:"peer"`

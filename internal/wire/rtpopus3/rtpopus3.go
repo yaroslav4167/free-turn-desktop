@@ -76,7 +76,7 @@ func NewState(key []byte) (*State, error) {
 
 // Conn хранит состояние RTP-сессии с имитацией голосовой активности и джиттера.
 type Conn struct {
-	replay *replay.Filter
+	replay    *replay.Filter
 	state     *State
 	sessionID [4]byte
 	ssrc      [4]byte
@@ -113,7 +113,7 @@ func NewConnFromState(state *State, isServer bool) (*Conn, error) {
 		return nil, fmt.Errorf("rtpopus3:rng seed: %w", err)
 	}
 	c := &Conn{
-		replay: replay.NewFilter(),
+		replay:     replay.NewFilter(),
 		state:      state,
 		startTime:  time.Now(),
 		audioState: stateSpeech,

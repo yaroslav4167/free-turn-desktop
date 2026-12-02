@@ -2,7 +2,6 @@ package mobile
 
 import (
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/samosvalishe/free-turn-proxy/internal/netctl"
@@ -27,7 +26,7 @@ func TestSocketControlPropagatesProtectionFailure(t *testing.T) {
 		if ok && err != nil {
 			t.Fatal(err)
 		}
-		if !ok && (err == nil || !strings.Contains(err.Error(), "protect socket")) {
+		if !ok && !errors.Is(err, ErrProtect) {
 			t.Fatalf("unprotected socket accepted: %v", err)
 		}
 	}

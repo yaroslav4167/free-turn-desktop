@@ -92,10 +92,10 @@ func (o Options) withDefaults() Options {
 type Deps struct {
 	// Desktop captures the physical gateway before installing tunnel routes.
 	RouteCallback func(net.IP)
-	Logger      logx.Logger
-	Observer    Observer
-	VKAccount   *vk.Account
-	AuthPending func() bool
+	Logger        logx.Logger
+	Observer      Observer
+	VKAccount     *vk.Account
+	AuthPending   func() bool
 	// LocalPipe подменяет локальный UDP-сокет прямым каналом в памяти.
 	LocalPipe net.PacketConn
 	Options   Options
@@ -493,8 +493,8 @@ func (s *Session) relayUDP(ctx context.Context, auth udprelay.AuthHandler, dial 
 
 	dialer := &dtlsdial.Dialer{
 		ExpectedFingerprint: s.cfg.DTLSFingerprint,
-		HandshakeTimeout: s.opts.UDPHandshakeTimeout,
-		HandshakeSem:     make(chan struct{}, s.opts.HandshakeConcurrency),
+		HandshakeTimeout:    s.opts.UDPHandshakeTimeout,
+		HandshakeSem:        make(chan struct{}, s.opts.HandshakeConcurrency),
 	}
 	params := &udprelay.Params{
 		Dial:         dial,
@@ -511,8 +511,8 @@ func (s *Session) relayTCP(ctx context.Context, auth udprelay.AuthHandler, dial 
 	deps := &tcprelay.Deps{
 		DTLSDialer: &dtlsdial.Dialer{
 			ExpectedFingerprint: s.cfg.DTLSFingerprint,
-			HandshakeTimeout: s.opts.TCPHandshakeTimeout,
-			HandshakeSem:     make(chan struct{}, s.opts.HandshakeConcurrency),
+			HandshakeTimeout:    s.opts.TCPHandshakeTimeout,
+			HandshakeSem:        make(chan struct{}, s.opts.HandshakeConcurrency),
 		},
 		Auth:             auth,
 		Log:              s.deps.Logger,

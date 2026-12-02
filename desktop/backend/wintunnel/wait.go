@@ -12,14 +12,16 @@ import (
 )
 
 // The platform wrapper must not abort before the core's own deadline expires.
-const connectTimeout = 75*time.Second
+const connectTimeout = 75 * time.Second
 
 func waitConnected(timeout time.Duration) error {
 	return waitForConnection(timeout, mobile.GetState, time.Now, time.Sleep)
 }
 
 func waitConnectedWithContext(ctx context.Context, timeout time.Duration) error {
-	if ctx == nil { ctx = context.Background() }
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	return waitForConnection(timeout, mobile.GetState, time.Now, time.Sleep, ctx.Err)
 }
 
@@ -29,7 +31,9 @@ func waitForConnection(timeout time.Duration, state func() *mobile.Snapshot, now
 	deadline := now().Add(timeout)
 	for {
 		for _, check := range cancelled {
-			if err := check(); err != nil { return err }
+			if err := check(); err != nil {
+				return err
+			}
 		}
 		snapshot := state()
 		switch snapshot.State {

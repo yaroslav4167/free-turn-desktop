@@ -17,17 +17,17 @@ import (
 
 // Status is a UI-friendly snapshot of the running (or last) session.
 type Status struct {
-	AuthRequired bool `json:"authRequired"`
-	State      string `json:"state"` // idle | connecting | connected | captcha | error
-	Streams    int    `json:"streams"`
-	Total      int    `json:"total"`
-	ErrMsg     string `json:"errMsg"`
-	TxRate     int64  `json:"txRate"`
-	RxRate     int64  `json:"rxRate"`
-	TxTotal    int64  `json:"txTotal"`
-	RxTotal    int64  `json:"rxTotal"`
-	ServerID   string `json:"serverId"`
-	CaptchaURL string `json:"captchaUrl"`
+	AuthRequired bool   `json:"authRequired"`
+	State        string `json:"state"` // idle | connecting | connected | captcha | error
+	Streams      int    `json:"streams"`
+	Total        int    `json:"total"`
+	ErrMsg       string `json:"errMsg"`
+	TxRate       int64  `json:"txRate"`
+	RxRate       int64  `json:"rxRate"`
+	TxTotal      int64  `json:"txTotal"`
+	RxTotal      int64  `json:"rxTotal"`
+	ServerID     string `json:"serverId"`
+	CaptchaURL   string `json:"captchaUrl"`
 }
 
 // LogLine is pushed to the frontend over the "core:log" event as the session runs.
@@ -48,13 +48,13 @@ const (
 // bridges its callbacks to Wails frontend events. Only one session can run at a
 // time - that mirrors the core's own single "current session" model.
 type Engine struct {
-	connectMu sync.Mutex
-	authRequired bool
-	authError string
-	authCancel context.CancelFunc
+	connectMu     sync.Mutex
+	authRequired  bool
+	authError     string
+	authCancel    context.CancelFunc
 	authPresenter func(context.Context) (string, string, error)
-	ctx   context.Context
-	store *Store
+	ctx           context.Context
+	store         *Store
 
 	mu                           sync.Mutex
 	serverID                     string
@@ -106,7 +106,10 @@ func (e *Engine) connect(srv Server, expected *uint64) (err error) {
 		e.mu.Unlock()
 		return context.Canceled
 	}
-	if e.authCancel != nil { e.authCancel(); e.authCancel = nil }
+	if e.authCancel != nil {
+		e.authCancel()
+		e.authCancel = nil
+	}
 	e.authRequired, e.authError = false, ""
 	if e.planCancel != nil {
 		e.planCancel()
@@ -186,7 +189,9 @@ func (e *Engine) connect(srv Server, expected *uint64) (err error) {
 			return err
 		}
 		err := wintunnel.ConnectWithOptions(cfg, srv.WgClientConf, DefaultTunnelMTU, wintunnel.ConnectionOptions{Context: ctx, Routes: routeOverride, BypassLocalNetworks: !srv.RouteLocalNetworks}, func(stage string) { e.setProgress(generation, stage) }, exclusions...)
-		if errors.Is(err, wintunnel.ErrVKAuthRequired) { return nil }
+		if errors.Is(err, wintunnel.ErrVKAuthRequired) {
+			return nil
+		}
 		return err
 	}
 	e.setProgress(generation, "relay")
@@ -195,7 +200,10 @@ func (e *Engine) connect(srv Server, expected *uint64) (err error) {
 
 func (e *Engine) Disconnect() {
 	e.mu.Lock()
-	if e.authCancel != nil { e.authCancel(); e.authCancel = nil }
+	if e.authCancel != nil {
+		e.authCancel()
+		e.authCancel = nil
+	}
 	e.authRequired, e.authError = false, ""
 	e.planGeneration++
 	e.preparing, e.preparationFailed = false, false
@@ -236,7 +244,9 @@ func (e *Engine) ConnectionProgress() ConnectionProgress {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	stage := e.progressStage
-	if e.authRequired { return ConnectionProgress{"auth", e.serverID} }
+	if e.authRequired {
+		return ConnectionProgress{"auth", e.serverID}
+	}
 	snapshot := mobile.GetState()
 	if e.captchaURL != "" && snapshot.State != mobile.StateIdle && snapshot.State != mobile.StateError {
 		stage = "captcha"
@@ -253,8 +263,12 @@ func (e *Engine) TraySnapshot() (state string, streams, total int, captcha, prep
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	snapshot := mobile.GetState()
-	if e.authRequired { return "auth_required", 0, snapshot.Total, true, false, false }
-	if e.authError != "" { return "error", 0, 0, false, false, true }
+	if e.authRequired {
+		return "auth_required", 0, snapshot.Total, true, false, false
+	}
+	if e.authError != "" {
+		return "error", 0, 0, false, false, true
+	}
 	captcha = e.captchaURL != "" && snapshot.State != mobile.StateIdle && snapshot.State != mobile.StateError
 	return snapshot.State, snapshot.Streams, snapshot.Total, captcha, e.preparing, e.preparationFailed
 }

@@ -31,10 +31,10 @@ var errNoSSHConfig = errors.New("для этого сервера нет сох�
 // App is the Wails-bound facade the frontend calls into. It stays thin - all
 // real logic lives in backend, so it can be unit-tested without a Wails runtime.
 type App struct {
-	vkMu sync.Mutex
-	vkLogin *vkLoginTask
-	vkRevision uint64
-	vkProfile *VKAccount
+	vkMu              sync.Mutex
+	vkLogin           *vkLoginTask
+	vkRevision        uint64
+	vkProfile         *VKAccount
 	ctx               context.Context
 	store             *backend.Store
 	engine            *backend.Engine

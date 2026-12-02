@@ -21,10 +21,15 @@ func (e *Engine) SetAuthPresenter(presenter func(context.Context) (string, strin
 // Never block this callback: the core calls it while fetching credentials.
 func (e *Engine) OnVKAuthRequired() {
 	e.mu.Lock()
-	if e.authRequired { e.mu.Unlock(); return }
+	if e.authRequired {
+		e.mu.Unlock()
+		return
+	}
 	generation, id, presenter := e.planGeneration, e.serverID, e.authPresenter
 	base := e.ctx
-	if base == nil { base = context.Background() }
+	if base == nil {
+		base = context.Background()
+	}
 	ctx, cancel := context.WithTimeout(base, 5*time.Minute)
 	e.authRequired, e.authError, e.authCancel = true, "", cancel
 	e.mu.Unlock()
@@ -34,7 +39,10 @@ func (e *Engine) OnVKAuthRequired() {
 		e.mu.Lock()
 		current := e.planGeneration == generation && e.authRequired && ctx.Err() == nil
 		e.mu.Unlock()
-		if !current { e.connectMu.Unlock(); return }
+		if !current {
+			e.connectMu.Unlock()
+			return
+		}
 		e.forceStop()
 		e.connectMu.Unlock()
 
@@ -49,9 +57,16 @@ func (e *Engine) OnVKAuthRequired() {
 		e.mu.Lock()
 		current = e.planGeneration == generation && e.authRequired
 		e.mu.Unlock()
-		if !current { e.connectMu.Unlock(); return }
-		if ctx.Err() != nil { err = ctx.Err() }
-		if err == nil { err = mobile.SetVKSession(cookies, ua) }
+		if !current {
+			e.connectMu.Unlock()
+			return
+		}
+		if ctx.Err() != nil {
+			err = ctx.Err()
+		}
+		if err == nil {
+			err = mobile.SetVKSession(cookies, ua)
+		}
 		e.mu.Lock()
 		if err != nil {
 			// Native errors/cookies must not enter logs or diagnostics.
@@ -61,7 +76,9 @@ func (e *Engine) OnVKAuthRequired() {
 		}
 		e.mu.Unlock()
 		e.connectMu.Unlock()
-		if err != nil { return }
+		if err != nil {
+			return
+		}
 		srv, ok := e.store.Get(id)
 		if !ok {
 			e.mu.Lock()
@@ -74,7 +91,9 @@ func (e *Engine) OnVKAuthRequired() {
 		}
 		if err := e.connect(srv, &generation); err != nil && !errors.Is(err, context.Canceled) {
 			e.mu.Lock()
-			if e.serverID == id && e.planGeneration == generation+1 { e.authError = locale.Text("Не удалось подключиться после входа в VK. Повторите подключение.", "Could not connect after VK sign-in. Please connect again.") }
+			if e.serverID == id && e.planGeneration == generation+1 {
+				e.authError = locale.Text("Не удалось подключиться после входа в VK. Повторите подключение.", "Could not connect after VK sign-in. Please connect again.")
+			}
 			e.mu.Unlock()
 		}
 	}()

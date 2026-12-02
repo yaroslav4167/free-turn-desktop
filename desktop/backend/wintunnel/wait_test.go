@@ -13,11 +13,13 @@ import (
 )
 
 func TestConnectionWaitHonorsCancellationBeforeReadingCore(t *testing.T) {
-	ctx,cancel:=context.WithCancel(t.Context())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	err:=waitForConnection(time.Minute,func()*mobile.Snapshot{t.Fatal("read core after cancellation");return nil},
-		time.Now,func(time.Duration){t.Fatal("slept after cancellation")},ctx.Err)
-	if !errors.Is(err,context.Canceled) {t.Fatal(err)}
+	err := waitForConnection(time.Minute, func() *mobile.Snapshot { t.Fatal("read core after cancellation"); return nil },
+		time.Now, func(time.Duration) { t.Fatal("slept after cancellation") }, ctx.Err)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
 }
 
 func TestWaitForConnectionReleasesHostForAuth(t *testing.T) {

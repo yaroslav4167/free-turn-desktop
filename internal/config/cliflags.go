@@ -141,8 +141,8 @@ func ParseServer(args []string, errOut io.Writer) (*Server, error) {
 		Log:         LogOpts{Debug: *debug},
 		KCP:         KCPOpts{Profile: kcpProfile},
 		ClientsFile: *clientsFile,
-		CertFile: *certFile,
-		KeyFile: *keyFile,
+		CertFile:    *certFile,
+		KeyFile:     *keyFile,
 	}
 
 	if s.Obf.GenKey {

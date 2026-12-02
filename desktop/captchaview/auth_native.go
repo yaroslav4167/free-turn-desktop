@@ -12,6 +12,8 @@ func ft_vk_manual() { beginManualAuth() }
 
 //export ft_vk_session
 func ft_vk_session(cookies, ua *C.char) C.int {
-	if emitVKSession(C.GoString(cookies), C.GoString(ua)) { return 1 }
+	if emitVKSession(C.GoString(cookies), C.GoString(ua)) {
+		return 1
+	}
 	return 0
 }

@@ -13,11 +13,11 @@ import (
 // ClientJSON - JSON-схема конфигурации клиента (gomobile).
 type ClientJSON struct {
 	DTLSFingerprint string `json:"dtlsFingerprint,omitempty"`
-	Peer     string `json:"peer"`
-	ClientID string `json:"clientId"`
-	SubURL   string `json:"subUrl"`
-	Provider string `json:"provider"`
-	Routes   bool   `json:"routes"`
+	Peer            string `json:"peer"`
+	ClientID        string `json:"clientId"`
+	SubURL          string `json:"subUrl"`
+	Provider        string `json:"provider"`
+	Routes          bool   `json:"routes"`
 
 	TURN   turnJSON   `json:"turn"`
 	Proxy  proxyJSON  `json:"proxy"`
@@ -122,11 +122,11 @@ func defaultClientJSON() ClientJSON {
 	r := defaultRaw()
 	return ClientJSON{
 		DTLSFingerprint: r.DTLSFingerprint,
-		Peer:     r.Peer,
-		ClientID: r.ClientID,
-		SubURL:   r.SubURL,
-		Provider: r.Provider,
-		Routes:   r.Routes,
+		Peer:            r.Peer,
+		ClientID:        r.ClientID,
+		SubURL:          r.SubURL,
+		Provider:        r.Provider,
+		Routes:          r.Routes,
 		TURN: turnJSON{
 			N:         r.N,
 			Transport: r.Transport,
@@ -157,10 +157,10 @@ func defaultClientJSON() ClientJSON {
 func (j ClientJSON) toRaw() raw {
 	return raw{
 		DTLSFingerprint: j.DTLSFingerprint,
-		Turn:   j.TURN.Host,
-		Port:   j.TURN.Port,
-		Listen: j.Proxy.Listen,
-		Peer:   j.Peer,
+		Turn:            j.TURN.Host,
+		Port:            j.TURN.Port,
+		Listen:          j.Proxy.Listen,
+		Peer:            j.Peer,
 
 		Provider: j.Provider,
 		Links:    strings.Join(j.VK.Links, ","),

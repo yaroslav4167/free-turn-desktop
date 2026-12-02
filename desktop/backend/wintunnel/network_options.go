@@ -13,7 +13,7 @@ import (
 var ErrVKAuthRequired = errors.New("VK account sign-in required")
 
 type ConnectionOptions struct {
-	Context context.Context
+	Context             context.Context
 	Routes              string
 	BypassLocalNetworks bool
 }

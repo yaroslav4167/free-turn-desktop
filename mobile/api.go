@@ -80,7 +80,7 @@ var (
 	vkSession     vk.SessionData
 	vkSessionGen  uint64
 	activeAccount *vk.Account
-	vkAccounts = make(map[*vk.Account]struct{})
+	vkAccounts    = make(map[*vk.Account]struct{})
 )
 
 type Snapshot struct {
@@ -143,16 +143,20 @@ func SetVKSession(cookies, userAgent string) error {
 	vkSession = parsed
 	vkSessionGen++
 	acc := activeAccount
-	stale := make([]*vk.Account,0,len(vkAccounts))
+	stale := make([]*vk.Account, 0, len(vkAccounts))
 	for account := range vkAccounts {
-		if account != acc { stale = append(stale,account) }
+		if account != acc {
+			stale = append(stale, account)
+		}
 	}
 	vkSessionMu.Unlock()
 
 	// A stopped account can still be finishing an HTTP request. Invalidate its
 	// cookie generation before saving a different login, so late rotation
 	// cannot overwrite the newly selected account on disk.
-	for _, account := range stale { _ = account.ClearSession() }
+	for _, account := range stale {
+		_ = account.ClearSession()
+	}
 	if acc != nil {
 		return acc.SetSession(parsed.Cookies, parsed.UserAgent)
 	}
@@ -174,15 +178,21 @@ func ClearVKSession() error {
 	vkSessionMu.Lock()
 	vkSession = vk.SessionData{}
 	vkSessionGen++
-	accounts := make([]*vk.Account,0,len(vkAccounts))
-	for account := range vkAccounts { accounts = append(accounts,account) }
+	accounts := make([]*vk.Account, 0, len(vkAccounts))
+	for account := range vkAccounts {
+		accounts = append(accounts, account)
+	}
 	vkSessionMu.Unlock()
 
 	var clearErr error
 	for _, account := range accounts {
-		if err := account.ClearSession(); err != nil && clearErr == nil { clearErr = err }
+		if err := account.ClearSession(); err != nil && clearErr == nil {
+			clearErr = err
+		}
 	}
-	if err := vk.ClearSession(vk.DefaultSessionPaths()); clearErr == nil { clearErr = err }
+	if err := vk.ClearSession(vk.DefaultSessionPaths()); clearErr == nil {
+		clearErr = err
+	}
 	return clearErr
 }
 
@@ -251,7 +261,7 @@ func clearActiveVKAccount(acc *vk.Account) {
 		return
 	}
 	vkSessionMu.Lock()
-	delete(vkAccounts,acc)
+	delete(vkAccounts, acc)
 	if activeAccount == acc {
 		activeAccount = nil
 	}
@@ -357,7 +367,9 @@ func stopLocked() {
 	// Detach without forgetting a still-finishing account. Logout must be able
 	// to invalidate its in-flight cookie rotation after the stop timeout.
 	vkSessionMu.Lock()
-	if activeAccount == l.vkAccount { activeAccount = nil }
+	if activeAccount == l.vkAccount {
+		activeAccount = nil
+	}
 	vkSessionMu.Unlock()
 	closeTunnel(l.tunnel)
 	lastStop.Store(&final{state: StateIdle})
@@ -499,9 +511,9 @@ func finishStart(cfg *config.Client, logger *sinkLogger, parts *tunnelParts, rou
 
 	deps := session.Deps{
 		RouteCallback: routeCallback,
-		Logger:    logger,
-		Observer:  observer{},
-		VKAccount: vkAccount,
+		Logger:        logger,
+		Observer:      observer{},
+		VKAccount:     vkAccount,
 		Options: session.Options{
 			// Сеть и квота TURN восстанавливаются дольше 15 с; остановку решает пользователь.
 			Traffic: true,

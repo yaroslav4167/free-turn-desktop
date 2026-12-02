@@ -33,11 +33,11 @@ func ValidAuthURL(raw string) bool {
 }
 
 type VKSession struct {
-	Cookies string `json:"cookies"`
+	Cookies   string `json:"cookies"`
 	UserAgent string `json:"ua"`
 }
 
-type authCookie struct { name, value, domain, path string }
+type authCookie struct{ name, value, domain, path string }
 
 // Match Android's cookie precedence: host-only login.vk.ru cookies win over
 // id.*, base-domain and .com cookies. No unrelated SSO cookies are exported.
@@ -48,14 +48,22 @@ func mergeAuthCookies(cookies []authCookie) string {
 	for _, host := range hosts {
 		for _, c := range cookies {
 			domain := strings.ToLower(strings.TrimPrefix(c.domain, "."))
-			if domain == "" || (host != domain && !(strings.HasPrefix(c.domain, ".") && strings.HasSuffix(host, "."+domain))) { continue }
-			if c.path != "/" || c.name == "" || strings.ContainsAny(c.name,";=\r\n\x00") || strings.ContainsAny(c.value,";\r\n\x00") { continue }
-			if _, exists := values[c.name]; !exists { names = append(names, c.name) }
+			if domain == "" || (host != domain && !(strings.HasPrefix(c.domain, ".") && strings.HasSuffix(host, "."+domain))) {
+				continue
+			}
+			if c.path != "/" || c.name == "" || strings.ContainsAny(c.name, ";=\r\n\x00") || strings.ContainsAny(c.value, ";\r\n\x00") {
+				continue
+			}
+			if _, exists := values[c.name]; !exists {
+				names = append(names, c.name)
+			}
 			values[c.name] = c.value
 		}
 	}
 	var parts []string
-	for _, name := range names { parts = append(parts, name+"="+values[name]) }
+	for _, name := range names {
+		parts = append(parts, name+"="+values[name])
+	}
 	return strings.Join(parts, "; ")
 }
 
@@ -78,10 +86,14 @@ func emitVKSession(cookies, ua string) bool {
 	s := VKSession{cookies, ua}
 	manual := authManual.Swap(false)
 	if !validSession(s) {
-		if manual { fmt.Println("INCOMPLETE") }
+		if manual {
+			fmt.Println("INCOMPLETE")
+		}
 		return false
 	}
-	if !authSubmissionPending.CompareAndSwap(false, true) { return false }
+	if !authSubmissionPending.CompareAndSwap(false, true) {
+		return false
+	}
 	hash := sha256.Sum256([]byte(s.Cookies))
 	if last := authLastSubmission.Load(); last != nil && *last == hash {
 		authSubmissionPending.Store(false)
@@ -89,7 +101,9 @@ func emitVKSession(cookies, ua string) bool {
 	}
 	authLastSubmission.Store(&hash)
 	b, err := json.Marshal(s)
-	if err != nil { return false }
+	if err != nil {
+		return false
+	}
 	fmt.Println("SESSION " + string(b))
 	return false // The parent verifies first and sends "accepted" to close.
 }
@@ -105,7 +119,10 @@ func loginWithRunner(ctx context.Context, labels Labels, commands chan string, v
 	err := run(ctx, childConfig{Auth: true, URL: VKLoginURL, Labels: labels}, commands, func(event string) {
 		if event == "INCOMPLETE" {
 			_, _ = verify(ctx, VKSession{})
-			select { case commands <- "rejected": case <-ctx.Done(): }
+			select {
+			case commands <- "rejected":
+			case <-ctx.Done():
+			}
 			return
 		}
 		if raw, ok := strings.CutPrefix(event, "SESSION "); ok {
@@ -117,12 +134,21 @@ func loginWithRunner(ctx context.Context, labels Labels, commands chan string, v
 					result = verified
 					command = "accepted"
 				}
-				select { case commands <- command: case <-ctx.Done(): }
+				select {
+				case commands <- command:
+				case <-ctx.Done():
+				}
 			}
 		}
 	})
-	if ctx.Err() != nil { return VKSession{}, ctx.Err() }
-	if err != nil && result.Cookies == "" { return VKSession{}, errors.New("VK sign-in window is unavailable") }
-	if result.Cookies == "" { return VKSession{}, errors.New("VK sign-in cancelled or not completed") }
+	if ctx.Err() != nil {
+		return VKSession{}, ctx.Err()
+	}
+	if err != nil && result.Cookies == "" {
+		return VKSession{}, errors.New("VK sign-in window is unavailable")
+	}
+	if result.Cookies == "" {
+		return VKSession{}, errors.New("VK sign-in cancelled or not completed")
+	}
 	return result, nil
 }

@@ -50,7 +50,7 @@ func NewState(key []byte) (*State, error) {
 
 // Conn хранит состояние RTP-сессии и счётчики пакетов.
 type Conn struct {
-	replay *replay.Filter
+	replay    *replay.Filter
 	state     *State
 	sessionID [4]byte
 	ssrc      [4]byte

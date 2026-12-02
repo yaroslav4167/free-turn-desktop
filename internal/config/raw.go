@@ -14,10 +14,10 @@ import (
 // raw хранит неразобранные строковые опции до этапа assemble.
 type raw struct {
 	DTLSFingerprint string
-	Turn   string
-	Port   string
-	Listen string
-	Peer   string
+	Turn            string
+	Port            string
+	Listen          string
+	Peer            string
 
 	Provider string
 	Link     string

@@ -92,23 +92,23 @@ func (t TunnelOpts) Enabled() bool { return t.Mode != "" && t.Mode != tunnel.Mod
 
 type Client struct {
 	DTLSFingerprint string
-	TURN     TURNOpts
-	Obf      ObfOpts
-	Proxy    ProxyOpts
-	Provider ProviderOpts
-	VK       VKOpts
-	DNS      DNSOpts
-	Log      LogOpts
-	KCP      KCPOpts
-	Tunnel   TunnelOpts
-	ClientID string
-	SubURL   string
-	Routes   bool
+	TURN            TURNOpts
+	Obf             ObfOpts
+	Proxy           ProxyOpts
+	Provider        ProviderOpts
+	VK              VKOpts
+	DNS             DNSOpts
+	Log             LogOpts
+	KCP             KCPOpts
+	Tunnel          TunnelOpts
+	ClientID        string
+	SubURL          string
+	Routes          bool
 }
 
 type Server struct {
-	CertFile string
-	KeyFile string
+	CertFile    string
+	KeyFile     string
 	Obf         ObfOpts
 	Proxy       ProxyOpts
 	Log         LogOpts

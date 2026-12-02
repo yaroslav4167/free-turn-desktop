@@ -20,14 +20,14 @@ import (
 const ChildFlag = "--captcha-window"
 
 type Labels struct {
-	Error string `json:"error,omitempty"`
+	Error    string `json:"error,omitempty"`
 	Title    string `json:"title"`
 	Reload   string `json:"reload"`
 	External string `json:"external"`
 }
 
 type childConfig struct {
-	Auth     bool `json:"auth,omitempty"`
+	Auth     bool   `json:"auth,omitempty"`
 	URL      string `json:"url"`
 	CacheDir string `json:"cacheDir"`
 	Labels   Labels `json:"labels"`
@@ -222,7 +222,7 @@ func runProcess(ctx context.Context, cfg childConfig, commands <-chan string, em
 // exec owns the output-copy goroutine and bounds its lifetime with WaitDelay,
 // even when a WebKit/WebView2 subprocess briefly inherits the output pipe.
 type protocolWriter struct {
-	auth bool
+	auth    bool
 	line    []byte
 	discard bool
 	emit    func(string)
@@ -236,7 +236,9 @@ func (w *protocolWriter) Write(data []byte) (int, error) {
 				case "READY", "FAILED", "EXTERNAL", "CLOSED":
 					w.emit(event)
 				case "INCOMPLETE":
-					if w.auth { w.emit(event) }
+					if w.auth {
+						w.emit(event)
+					}
 				default:
 					if w.auth && strings.HasPrefix(event, "SESSION ") {
 						w.emit(event)
@@ -281,9 +283,14 @@ func RunChild(input io.Reader) error {
 			case "focus":
 				nativeCommand(1)
 			case "accepted":
-				if cfg.Auth { nativeCommand(4) }
+				if cfg.Auth {
+					nativeCommand(4)
+				}
 			case "rejected":
-				if cfg.Auth { authSubmissionPending.Store(false); nativeCommand(5) }
+				if cfg.Auth {
+					authSubmissionPending.Store(false)
+					nativeCommand(5)
+				}
 			}
 		}
 		nativeCommand(2)

@@ -6,9 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
-	"time"
 	"sync/atomic"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"github.com/wailsapp/go-webview2/pkg/edge"
@@ -50,7 +50,9 @@ func nativeCommand(command int) {
 		if command == 3 {
 			message = 0x8002
 		}
-		if command == 5 { message = 0x8003 }
+		if command == 5 {
+			message = 0x8003
+		}
 		winCall("PostMessageW", hwnd, message, 0, 0)
 	}
 }
@@ -80,18 +82,22 @@ var eventVTable = [4]uintptr{
 // GetCookies is asynchronous. Do not use the synchronous convenience wrapper
 // in go-webview2 v1.0.22: its third argument is not a cookie-list out pointer.
 type cookiesEvent struct {
-	vtbl *[4]uintptr
-	refs atomic.Int32
+	vtbl   *[4]uintptr
+	refs   atomic.Int32
 	invoke func(uintptr, *edge.ICoreWebView2CookieList)
 }
 
 var cookiesVTable = [4]uintptr{
 	syscall.NewCallback(func(this *cookiesEvent, iid *windows.GUID, out *unsafe.Pointer) uintptr {
-		if out == nil { return 0x80004003 }
+		if out == nil {
+			return 0x80004003
+		}
 		*out = nil
-		unknown := windows.GUID{Data4:[8]byte{0xc0,0,0,0,0,0,0,0x46}}
-		cookies := windows.GUID{Data1:0x5a4f5069,Data2:0x5c15,Data3:0x47c3,Data4:[8]byte{0x86,0x46,0xf4,0xde,0x1c,0x11,0x66,0x70}}
-		if iid == nil || (*iid != unknown && *iid != cookies) { return 0x80004002 }
+		unknown := windows.GUID{Data4: [8]byte{0xc0, 0, 0, 0, 0, 0, 0, 0x46}}
+		cookies := windows.GUID{Data1: 0x5a4f5069, Data2: 0x5c15, Data3: 0x47c3, Data4: [8]byte{0x86, 0x46, 0xf4, 0xde, 0x1c, 0x11, 0x66, 0x70}}
+		if iid == nil || (*iid != unknown && *iid != cookies) {
+			return 0x80004002
+		}
 		*out = unsafe.Pointer(this)
 		this.refs.Add(1)
 		return 0
@@ -106,11 +112,11 @@ var cookiesVTable = [4]uintptr{
 
 func comString(object *comObject, slot int) (string, error) {
 	var value *uint16
-	if comCall(object,slot,uintptr(unsafe.Pointer(&value))) != 0 || value == nil {
+	if comCall(object, slot, uintptr(unsafe.Pointer(&value))) != 0 || value == nil {
 		return "", errors.New("native string unavailable")
 	}
 	defer ole32.NewProc("CoTaskMemFree").Call(uintptr(unsafe.Pointer(value)))
-	return windows.UTF16PtrToString(value),nil
+	return windows.UTF16PtrToString(value), nil
 }
 
 func comCall(object *comObject, slot int, args ...uintptr) uintptr {
@@ -141,7 +147,9 @@ func runNative(cfg childConfig) error {
 	proc := syscall.NewCallback(func(hwnd uintptr, message uint32, wparam, lparam uintptr) uintptr {
 		switch message {
 		case 0x0113: // WM_TIMER: login can complete inside a SPA without navigation.
-			if cfg.Auth && !closing && collectSession != nil { collectSession() }
+			if cfg.Auth && !closing && collectSession != nil {
+				collectSession()
+			}
 			return 0
 		case 0x0005: // WM_SIZE
 			if wparam == 1 {
@@ -161,7 +169,9 @@ func runNative(cfg childConfig) error {
 			if wparam&0xffff == 2 {
 				if cfg.Auth {
 					beginManualAuth()
-					if collectSession != nil { collectSession() }
+					if collectSession != nil {
+						collectSession()
+					}
 					return 0
 				}
 				fmt.Println("EXTERNAL")
@@ -173,7 +183,9 @@ func runNative(cfg childConfig) error {
 			winCall("SetForegroundWindow", hwnd)
 			return 0
 		case 0x8003:
-			if cfg.Auth && !closing { winCall("MessageBoxW",hwnd,uintptr(unsafe.Pointer(wide(cfg.Labels.Error))),uintptr(unsafe.Pointer(wide(cfg.Labels.Title))),0x30) }
+			if cfg.Auth && !closing {
+				winCall("MessageBoxW", hwnd, uintptr(unsafe.Pointer(wide(cfg.Labels.Error))), uintptr(unsafe.Pointer(wide(cfg.Labels.Title))), 0x30)
+			}
 			return 0
 		case 0x8002:
 			if !closing {
@@ -241,11 +253,15 @@ func runNative(cfg childConfig) error {
 		// Query the extended interface explicitly; the v1 settings vtable does
 		// not promise a UserAgent slot. Read the COM out pointer directly.
 		settings2 := settings.GetICoreWebView2Settings2()
-		if settings2 == nil { return errors.New("VK user-agent access unavailable") }
+		if settings2 == nil {
+			return errors.New("VK user-agent access unavailable")
+		}
 		pointer := (*comObject)(unsafe.Pointer(settings2))
-		nativeUA, err = comString(pointer,21)
-		comCall(pointer,2)
-		if err != nil { return err }
+		nativeUA, err = comString(pointer, 21)
+		comCall(pointer, 2)
+		if err != nil {
+			return err
+		}
 	}
 	for _, configure := range []func(bool) error{settings.PutIsWebMessageEnabled, settings.PutAreHostObjectsAllowed, settings.PutAreDevToolsEnabled, settings.PutAreDefaultContextMenusEnabled, settings.PutAreDefaultScriptDialogsEnabled} {
 		if err = configure(false); err != nil {
@@ -260,7 +276,9 @@ func runNative(cfg childConfig) error {
 	}
 	blockedNavigation := false
 	validNavigation := ValidURL
-	if cfg.Auth { validNavigation = ValidAuthURL }
+	if cfg.Auth {
+		validNavigation = ValidAuthURL
+	}
 	navigation := &viewEvent{vtbl: &eventVTable, invoke: func(args *comObject) {
 		if uri := eventURI(args); !validNavigation(uri) && uri != "about:blank" {
 			blockedNavigation = true
@@ -276,39 +294,53 @@ func runNative(cfg childConfig) error {
 	var pinned runtime.Pinner
 	if cfg.Auth {
 		manager, err := browser.GetCookieManager()
-		if err != nil { return errors.New("VK cookie access unavailable") }
+		if err != nil {
+			return errors.New("VK cookie access unavailable")
+		}
 		defer manager.Release()
 		reading := false
 		handler := &cookiesEvent{vtbl: &cookiesVTable, invoke: func(hr uintptr, list *edge.ICoreWebView2CookieList) {
 			reading = false
-			if closing || hr != 0 || list == nil { return }
+			if closing || hr != 0 || list == nil {
+				return
+			}
 			count, err := list.GetCount()
-			if err != nil || count > 2048 { return }
+			if err != nil || count > 2048 {
+				return
+			}
 			var cookies []authCookie
 			for i := uint32(0); i < count; i++ {
 				c, err := list.GetItem(i)
-				if err != nil { return }
+				if err != nil {
+					return
+				}
 				pointer := (*comObject)(unsafe.Pointer(c))
-				name, nerr := comString(pointer,3)
-				value, verr := comString(pointer,4)
-				domain, derr := comString(pointer,6)
-				path, perr := comString(pointer,7)
+				name, nerr := comString(pointer, 3)
+				value, verr := comString(pointer, 4)
+				domain, derr := comString(pointer, 6)
+				path, perr := comString(pointer, 7)
 				expires, eerr := c.GetExpires()
 				c.Release()
-				if nerr != nil || verr != nil || derr != nil || perr != nil || eerr != nil { return }
-				if expires > 0 && expires <= float64(time.Now().Unix()) { continue }
-				cookies = append(cookies,authCookie{name,value,domain,path})
+				if nerr != nil || verr != nil || derr != nil || perr != nil || eerr != nil {
+					return
+				}
+				if expires > 0 && expires <= float64(time.Now().Unix()) {
+					continue
+				}
+				cookies = append(cookies, authCookie{name, value, domain, path})
 			}
-			if emitVKSession(mergeAuthCookies(cookies),nativeUA) {
-				winCall("PostMessageW",hwnd,0x0010,0,0)
+			if emitVKSession(mergeAuthCookies(cookies), nativeUA) {
+				winCall("PostMessageW", hwnd, 0x0010, 0, 0)
 			}
 		}}
 		handler.refs.Store(1)
 		pinned.Pin(handler)
 		collectSession = func() {
-			if reading || closing { return }
+			if reading || closing {
+				return
+			}
 			reading = true
-			if comCall((*comObject)(unsafe.Pointer(manager)),5,uintptr(unsafe.Pointer(wide(""))),uintptr(unsafe.Pointer(handler))) != 0 {
+			if comCall((*comObject)(unsafe.Pointer(manager)), 5, uintptr(unsafe.Pointer(wide(""))), uintptr(unsafe.Pointer(handler))) != 0 {
 				reading = false
 			}
 		}
@@ -335,11 +367,15 @@ func runNative(cfg childConfig) error {
 			nativeCommand(3)
 			return
 		}
-		if cfg.Auth && !closing && collectSession != nil { collectSession() }
+		if cfg.Auth && !closing && collectSession != nil {
+			collectSession()
+		}
 	}
 	fmt.Println("READY")
 	browser.Navigate(cfg.URL)
-	if cfg.Auth { winCall("SetTimer", hwnd, 1, 2000, 0) }
+	if cfg.Auth {
+		winCall("SetTimer", hwnd, 1, 2000, 0)
+	}
 	browser.Resize()
 	var message windowMessage
 	for int32(winCall("GetMessageW", uintptr(unsafe.Pointer(&message)), 0, 0, 0)) > 0 {

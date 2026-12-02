@@ -61,7 +61,9 @@ func (f *Filter) Accept(seq uint64) {
 func (f *Filter) AcceptOnce(seq uint64) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if !f.checkLocked(seq) { return false }
+	if !f.checkLocked(seq) {
+		return false
+	}
 	f.acceptLocked(seq)
 	return true
 }

@@ -418,7 +418,10 @@ func newAppDialer(dial dialFunc) net.Dialer {
 var udpDNSIndex atomic.Int64
 
 func udpDNSDial(ctx context.Context, _ string, _ string) (net.Conn, error) {
-	servers := udpDNSServers()
+	return udpDNSDialServers(ctx, udpDNSServers())
+}
+
+func udpDNSDialServers(ctx context.Context, servers []string) (net.Conn, error) {
 	if len(servers) == 0 {
 		return nil, errors.New("no UDP DNS servers available")
 	}

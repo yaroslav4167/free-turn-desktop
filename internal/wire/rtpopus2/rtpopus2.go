@@ -52,7 +52,7 @@ func NewState(key []byte) (*State, error) {
 }
 
 type Conn struct {
-	replay *replay.Filter
+	replay    *replay.Filter
 	state     *State
 	sessionID [4]byte
 	ssrc      [4]byte

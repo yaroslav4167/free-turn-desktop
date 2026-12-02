@@ -28,8 +28,8 @@ type linkKCP struct {
 
 // linkPayload is the base64url(json) payload of a freeturn:// link, per docs/uri.md.
 type linkPayload struct {
-	Bond bool `json:"bond,omitempty"`
-	TimingMs int `json:"timing,omitempty"`
+	Bond           bool     `json:"bond,omitempty"`
+	TimingMs       int      `json:"timing,omitempty"`
 	V              int      `json:"v"`
 	Provider       string   `json:"provider"`
 	Peer           string   `json:"peer"`
@@ -60,8 +60,8 @@ type linkPayload struct {
 
 // ShareLink is the decoded/editable form of a freeturn:// link.
 type ShareLink struct {
-	Bond bool `json:"bond,omitempty"`
-	ObfTimingMs int `json:"obfTimingMs,omitempty"`
+	Bond           bool        `json:"bond,omitempty"`
+	ObfTimingMs    int         `json:"obfTimingMs,omitempty"`
 	Provider       string      `json:"provider"`
 	Peer           string      `json:"peer"`
 	Transport      string      `json:"transport"`
@@ -112,8 +112,8 @@ func ParseShareLink(raw string) (*ShareLink, error) {
 	}
 
 	link := &ShareLink{
-		Bond: p.Bond,
-		ObfTimingMs: p.TimingMs,
+		Bond:           p.Bond,
+		ObfTimingMs:    p.TimingMs,
 		Provider:       p.Provider,
 		Peer:           p.Peer,
 		Transport:      p.Transport,
@@ -147,7 +147,7 @@ func ParseShareLink(raw string) (*ShareLink, error) {
 func (l ShareLink) Encode() (string, error) {
 	p := linkPayload{
 		Bond: l.Bond,
-		V: linkVersion, Provider: l.Provider, Peer: l.Peer,
+		V:    linkVersion, Provider: l.Provider, Peer: l.Peer,
 		Transport: l.Transport, Mode: l.Mode,
 		N: l.N, StreamsPerCred: l.StreamsPerCred, ClientID: l.ClientID,
 		Listen: l.Listen, DNSMode: l.DNSMode,

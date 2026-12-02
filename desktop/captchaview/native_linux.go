@@ -26,7 +26,9 @@ func runNative(cfg childConfig) error {
 	defer C.free(unsafe.Pointer(reload))
 	defer C.free(unsafe.Pointer(external))
 	auth := C.int(0)
-	if cfg.Auth { auth = 1 }
+	if cfg.Auth {
+		auth = 1
+	}
 	notice := C.CString(cfg.Labels.Error)
 	defer C.free(unsafe.Pointer(notice))
 	if C.ft_captcha_run(url, title, reload, external, auth, notice) != 0 {

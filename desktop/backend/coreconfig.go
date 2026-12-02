@@ -50,7 +50,7 @@ type CoreTurn struct {
 }
 
 type CoreProxy struct {
-	Bond bool `json:"bond,omitempty"`
+	Bond   bool   `json:"bond,omitempty"`
 	Mode   string `json:"mode"`
 	Listen string `json:"listen"`
 }

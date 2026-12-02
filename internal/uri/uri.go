@@ -15,7 +15,7 @@ const currentVersion = 1
 type Config struct {
 	Fingerprint string
 	// Legacy profile metadata, ignored by the v5 VK account authenticator.
-	ManualCaptcha bool
+	ManualCaptcha  bool
 	Version        int
 	Provider       string
 	Peer           string
@@ -39,8 +39,8 @@ type Config struct {
 
 // wire - JSON-схема freeturn:// ссылок.
 type wire struct {
-	Fingerprint string `json:"fp,omitempty"`
-	ManualCaptcha bool `json:"mcap,omitempty"`
+	Fingerprint    string `json:"fp,omitempty"`
+	ManualCaptcha  bool   `json:"mcap,omitempty"`
 	V              int    `json:"v"`
 	Provider       string `json:"provider"`
 	Peer           string `json:"peer"`
@@ -92,8 +92,8 @@ func Parse(s string) (*Config, error) {
 	}
 
 	return &Config{
-		Fingerprint: w.Fingerprint,
-		ManualCaptcha: w.ManualCaptcha,
+		Fingerprint:    w.Fingerprint,
+		ManualCaptcha:  w.ManualCaptcha,
 		Version:        w.V,
 		Provider:       w.Provider,
 		Peer:           w.Peer,
@@ -119,8 +119,8 @@ func Parse(s string) (*Config, error) {
 // String кодирует Config в freeturn://<base64url(json)>.
 func (c *Config) String() string {
 	w := wire{
-		Fingerprint: c.Fingerprint,
-		ManualCaptcha: c.ManualCaptcha,
+		Fingerprint:    c.Fingerprint,
+		ManualCaptcha:  c.ManualCaptcha,
 		V:              currentVersion,
 		Provider:       c.Provider,
 		Peer:           c.Peer,
