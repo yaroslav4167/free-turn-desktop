@@ -1393,6 +1393,9 @@ button:disabled {
 .connection-center .btn {
   margin-top: 12px;
 }
+.connection-center .vk-auth-banner .btn {
+  margin-top: 0;
+}
 .connection-error {
   margin-top: 15px;
   max-width: 620px;

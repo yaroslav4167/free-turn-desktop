@@ -16,6 +16,11 @@ test('notification text is vertically centered with actions and safely wraps', (
   assert.match(rule('.notice > :last-child'), /margin-bottom:\s*0/)
 })
 
+test('VK sign-in stays vertically centered without inheriting connection button spacing', () => {
+  assert.match(rule('.vk-auth-banner'), /align-items:\s*center/)
+  assert.match(rule('.connection-center .vk-auth-banner .btn'), /margin-top:\s*0;/)
+})
+
 test('global notices share an overlay outside the page layout', () => {
   const stack = app.slice(app.indexOf('<div className="notification-stack">'), app.indexOf("{view === 'connect' && ("))
   assert.doesNotMatch(stack, /<CaptchaNotice|<VKAuthBanner/)
