@@ -12,6 +12,27 @@ on:
 permissions:
   contents: read
 jobs:
+  core-upgrade-check:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/core-v5-vk-account'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6.4.0
+        with:
+          go-version-file: go.mod
+      - name: Normalize core upgrade sources
+        run: |
+          go mod tidy
+          git diff --name-only --diff-filter=AM origin/main HEAD -- '*.go' | xargs -r gofmt -w
+          git diff --name-only --diff-filter=M -z -- '*.go' go.mod go.sum > "$RUNNER_TEMP/normalized-files"
+          tar --null -T "$RUNNER_TEMP/normalized-files" -czf "$RUNNER_TEMP/core-v5-normalized.tar.gz"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: core-v5-normalized
+          path: ${{ runner.temp }}/core-v5-normalized.tar.gz
+      - run: go test -race ./internal/... ./mobile ./desktop/backend/...
   linux:
     runs-on: ubuntu-22.04
     timeout-minutes: 40
