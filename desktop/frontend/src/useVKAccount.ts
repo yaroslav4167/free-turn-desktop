@@ -14,12 +14,14 @@ export function useVKAccount(): VKAccountController {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const revision = useRef(0)
+  const actions = useRef(0)
   const mounted = useRef(true)
   const refresh = useCallback(async () => {
     const current = ++revision.current
     try {
       const next = await desktop().VKAccount()
-      if (mounted.current && current === revision.current) setAccount(next)
+      if (mounted.current && current === revision.current) setAccount(previous =>
+        previous && (Object.keys(next) as (keyof VKAccount)[]).every(key => previous[key] === next[key]) ? previous : next)
     } catch { /* Older browser previews may not expose account APIs. */ }
   }, [])
   useEffect(() => {
@@ -29,11 +31,13 @@ export function useVKAccount(): VKAccountController {
     return () => { mounted.current = false; revision.current++; clearInterval(timer) }
   }, [refresh])
   const run = async (action: () => Promise<void>) => {
+    actions.current++
     setBusy(true); setError(''); revision.current++
     try { await action() }
     catch (e) { if (mounted.current) setError(String(e)) }
     finally {
-      if (mounted.current) { setBusy(false); await refresh() }
+      actions.current--
+      if (mounted.current) { setBusy(actions.current > 0); await refresh() }
     }
   }
   return {
