@@ -85,6 +85,10 @@ func (a *Account) AuthPending() bool                   { return a.inner.AuthPend
 func (a *Account) SetDialer(d net.Dialer)              { a.inner.SetDialer(d) }
 func (a *Account) Close()                              { a.inner.Close() }
 
+func (a *Account) RefreshProfile(ctx context.Context) (UserProfile, error) {
+	return a.inner.RefreshProfile(ctx)
+}
+
 type Config struct {
 	Link            string
 	Account         *Account

@@ -37,6 +37,7 @@ type endpoints struct {
 	webToken        string
 	execute         string
 	callToken       string
+	users           string
 	okCalls         string
 	checkCookieHost func(string) bool
 }
@@ -46,6 +47,7 @@ func defaultEndpoints() endpoints {
 		webToken:        defaultWebTokenURL,
 		execute:         defaultExecuteURL,
 		callToken:       defaultCallTokenURL,
+		users:           "https://api.vk.ru/method/users.get?v=5.282&client_id=6287487",
 		okCalls:         defaultOKCallsURL,
 		checkCookieHost: isVKHost,
 	}

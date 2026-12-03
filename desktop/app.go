@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/samosvalishe/free-turn-proxy/desktop/backend"
 	"github.com/samosvalishe/free-turn-proxy/desktop/backend/serversetup"
@@ -31,29 +32,31 @@ var errNoSSHConfig = errors.New("для этого сервера нет сох�
 // App is the Wails-bound facade the frontend calls into. It stays thin - all
 // real logic lives in backend, so it can be unit-tested without a Wails runtime.
 type App struct {
-	vkMu              sync.Mutex
-	vkLogin           *vkLoginTask
-	vkRevision        uint64
-	vkProfile         *VKAccount
-	ctx               context.Context
-	store             *backend.Store
-	engine            *backend.Engine
-	desktopMu         sync.Mutex
-	preferences       integration.Preferences
-	renderingNote     string
-	tray              *tray.Tray
-	trayError         string
-	quitting          bool
-	autoConnectOnce   sync.Once
-	autoConnectError  string
-	updater           *updates.Manager
-	updateCancel      context.CancelFunc
-	updateContext     context.Context
-	updateInstallMu   sync.Mutex
-	updateInstallGate *os.File
-	updateResult      integration.UpdateResult
-	captchaView       *captchaview.Controller
-	trayCancel        context.CancelFunc
+	vkMu                sync.Mutex
+	vkLogin             *vkLoginTask
+	vkRevision          uint64
+	vkProfile           *VKAccount
+	vkProfileRefreshing bool
+	vkProfileRetryAt    time.Time
+	ctx                 context.Context
+	store               *backend.Store
+	engine              *backend.Engine
+	desktopMu           sync.Mutex
+	preferences         integration.Preferences
+	renderingNote       string
+	tray                *tray.Tray
+	trayError           string
+	quitting            bool
+	autoConnectOnce     sync.Once
+	autoConnectError    string
+	updater             *updates.Manager
+	updateCancel        context.CancelFunc
+	updateContext       context.Context
+	updateInstallMu     sync.Mutex
+	updateInstallGate   *os.File
+	updateResult        integration.UpdateResult
+	captchaView         *captchaview.Controller
+	trayCancel          context.CancelFunc
 }
 
 func NewApp() *App {

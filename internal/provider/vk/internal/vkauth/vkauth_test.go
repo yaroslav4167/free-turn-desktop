@@ -66,6 +66,7 @@ func newTestAccount(t *testing.T, srv *httptest.Server, cfg AccountConfig) *Acco
 		webToken:        srv.URL + "/web_token",
 		execute:         srv.URL + "/execute",
 		callToken:       srv.URL + "/call_token",
+		users:           srv.URL + "/users",
 		okCalls:         srv.URL + "/fb.do",
 		checkCookieHost: func(string) bool { return true },
 	}

@@ -1,12 +1,15 @@
 package vkauth
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/samosvalishe/free-turn-proxy/internal/provider/vk/internal/browserprofile"
@@ -37,6 +40,9 @@ func TestProfileVerificationChecksWebTokenRotatesCookiesAndLoadsIdentity(t *test
 		if r.Form.Get("access_token") != "SYNTHETIC-TOKEN" {
 			t.Error("verified token missing")
 		}
+		if r.Form.Get("user_ids") != "42" {
+			t.Error("verified account ID missing from profile lookup")
+		}
 		fmt.Fprint(w, `{"response":[{"id":42,"first_name":"Synthetic","last_name":"User","screen_name":"synthetic","has_photo":1,"photo_200":"https://sun.userapi.com/synthetic.jpg"}]}`)
 	})
 	server := httptest.NewServer(mux)
@@ -56,6 +62,93 @@ func TestProfileVerificationChecksWebTokenRotatesCookiesAndLoadsIdentity(t *test
 		if strings.Contains(string(b), secret) {
 			t.Fatal("secret or remote avatar URL exposed in presentation JSON")
 		}
+	}
+}
+
+func TestProfileResponseCannotChangeVerifiedAccount(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/users" {
+			fmt.Fprint(w, `{"response":[{"id":99,"first_name":"Another account","photo_200":"https://sun.userapi.com/other.jpg"}]}`)
+			return
+		}
+		fmt.Fprint(w, `{"type":"okay","data":{"access_token":"synthetic","user_id":42}}`)
+	}))
+	defer srv.Close()
+	_, p, err := verifyProfile(t.Context(), &stdHTTPDoer{client: srv.Client()}, browserprofile.For(browserprofile.Desktop, "test"),
+		endpoints{webToken: srv.URL + "/token"}, srv.URL+"/users", SessionData{Cookies: "remixsid=synthetic"})
+	if err != nil || p.UserID != 42 || p.DisplayName != "id42" || p.PhotoURL != "" {
+		t.Fatal("profile response changed the verified identity")
+	}
+}
+
+func TestProfileRefreshRecoversMetadataAndPersistsRotatedCookies(t *testing.T) {
+	var requests atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/users" {
+			if requests.Add(1) == 1 {
+				fmt.Fprint(w, `{"error":{"error_code":5,"error_msg":"another ip address"}}`)
+			} else {
+				fmt.Fprint(w, `{"response":[{"id":42,"first_name":"Synthetic","last_name":"User"}]}`)
+			}
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "remixsid", Value: "rotated", Path: "/"})
+		fmt.Fprint(w, `{"type":"okay","data":{"access_token":"synthetic","user_id":42}}`)
+	}))
+	defer srv.Close()
+	path := filepath.Join(t.TempDir(), SessionFile)
+	a := newTestAccount(t, srv, AccountConfig{Initial: SessionData{Cookies: "remixsid=initial"}, StatePaths: []string{path}})
+	defer a.Close()
+	for _, name := range []string{"id42", "Synthetic User"} {
+		p, err := a.RefreshProfile(t.Context())
+		if err != nil || p.DisplayName != name || !a.HasSession() {
+			t.Fatal("profile refresh rejected a usable session", err)
+		}
+	}
+	s, err := LoadSessionFile(path)
+	if err != nil || s.Cookies != "remixsid=rotated" {
+		t.Fatal("refreshed cookies not persisted")
+	}
+}
+
+func TestProfileRefreshCannotRestoreReplacedSession(t *testing.T) {
+	for _, action := range []string{"logout", "new login"} {
+		t.Run(action, func(t *testing.T) {
+			started, release := make(chan struct{}), make(chan struct{})
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/users" {
+					close(started)
+					<-release
+					fmt.Fprint(w, `{"response":[{"id":42,"first_name":"Old account"}]}`)
+					return
+				}
+				fmt.Fprint(w, `{"type":"okay","data":{"access_token":"synthetic","user_id":42}}`)
+			}))
+			defer srv.Close()
+			a := newTestAccount(t, srv, AccountConfig{Initial: SessionData{Cookies: "remixsid=old"}})
+			defer a.Close()
+			done := make(chan error, 1)
+			go func() { _, err := a.RefreshProfile(t.Context()); done <- err }()
+			<-started
+			want := ""
+			if action == "logout" {
+				if err := a.ClearSession(); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				want = "remixsid=new"
+				if err := a.SetSession(want, ""); err != nil {
+					t.Fatal(err)
+				}
+			}
+			close(release)
+			if err := <-done; !errors.Is(err, context.Canceled) {
+				t.Fatal("stale profile refresh accepted", err)
+			}
+			if a.Cookies() != want {
+				t.Fatal("stale refresh restored old session")
+			}
+		})
 	}
 }
 
