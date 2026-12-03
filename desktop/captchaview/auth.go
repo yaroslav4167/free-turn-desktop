@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"sync/atomic"
 )
@@ -42,6 +43,17 @@ type authCookie struct{ name, value, domain, path string }
 // Match Android's cookie precedence: host-only login.vk.ru cookies win over
 // id.*, base-domain and .com cookies. No unrelated SSO cookies are exported.
 func mergeAuthCookies(cookies []authCookie) string {
+	cookies = append([]authCookie(nil), cookies...)
+	sort.SliceStable(cookies, func(i, j int) bool {
+		// Parent-domain cookies first; the most specific cookie wins even
+		// when the native cookie store enumerates them in a different order.
+		a := strings.ToLower(strings.TrimPrefix(cookies[i].domain, "."))
+		b := strings.ToLower(strings.TrimPrefix(cookies[j].domain, "."))
+		if len(a) != len(b) {
+			return len(a) < len(b)
+		}
+		return cookies[i].domain < cookies[j].domain
+	})
 	hosts := []string{"id.vk.com", "vk.com", "login.vk.com", "id.vk.ru", "m.vk.ru", "vk.ru", "login.vk.ru"}
 	values := make(map[string]string)
 	var names []string

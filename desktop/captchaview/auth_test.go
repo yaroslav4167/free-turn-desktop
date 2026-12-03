@@ -36,6 +36,20 @@ func TestAuthCookiesAreVKOnlyAndLoginHostWins(t *testing.T) {
 	}
 }
 
+func TestAuthCookiePrecedenceDoesNotDependOnNativeOrder(t *testing.T) {
+	cookies := []authCookie{
+		{"remixsid", "host", "login.vk.ru", "/"},
+		{"remixsid", "domain", ".login.vk.ru", "/"},
+		{"remixsid", "parent", ".vk.ru", "/"},
+	}
+	for range 2 {
+		if got := mergeAuthCookies(cookies); got != "remixsid=host" {
+			t.Fatalf("host cookie lost: %s", got)
+		}
+		cookies[0], cookies[2] = cookies[2], cookies[0]
+	}
+}
+
 func TestLoginVerifiesBeforeAcceptingAndAllowsRetry(t *testing.T) {
 	commands := make(chan string, 8)
 	calls := 0
