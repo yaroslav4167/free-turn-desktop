@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 
@@ -115,5 +116,46 @@ func TestVKAccountWireSchemaHasOnlyPresentationMetadata(t *testing.T) {
 		if strings.Contains(string(b), key) {
 			t.Fatal("secret field in account response", key)
 		}
+	}
+}
+
+func TestProfileRefreshAppliesOnlyToTheCurrentAccount(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.MkdirAll("core-state", 0700); err != nil {
+		t.Fatal(err)
+	}
+	mobile.SetStateDir(t.TempDir())
+	defer mobile.SetStateDir("")
+	defer mobile.ClearVKSession()
+	for _, scenario := range []string{"current", "new login", "logout", "different ID", "cancelled"} {
+		t.Run(scenario, func(t *testing.T) {
+			if err := mobile.SetVKSession("remixsid=synthetic", ""); err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			a := &App{ctx: ctx, store: &backend.Store{}, vkRevision: 7, vkProfile: &VKAccount{UserID: 42, DisplayName: "id42"}}
+			p := VKAccount{UserID: 42, DisplayName: "Synthetic User", Avatar: "synthetic-avatar"}
+			switch scenario {
+			case "new login":
+				a.vkRevision++
+			case "logout":
+				if err := mobile.ClearVKSession(); err != nil {
+					t.Fatal(err)
+				}
+			case "different ID":
+				p.UserID = 99
+			case "cancelled":
+				cancel()
+			}
+			a.applyVKProfileRefresh(7, 42, p)
+			if scenario == "current" {
+				if a.vkProfile.DisplayName != "Synthetic User" || a.vkProfile.Avatar != "synthetic-avatar" {
+					t.Fatal("profile refresh not applied")
+				}
+			} else if a.vkProfile.DisplayName != "id42" {
+				t.Fatal("late response replaced current metadata")
+			}
+		})
 	}
 }

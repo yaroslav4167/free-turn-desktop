@@ -17,9 +17,10 @@ import (
 
 const (
 	//nolint:gosec // публичный endpoint авторизации VK, не секрет
-	defaultWebTokenURL = "https://login.vk.ru/?act=web_token"
-	defaultExecuteURL  = "https://api.vk.ru/method/execute?v=5.282&client_id=6287487"
-	defaultOKCallsURL  = "https://calls.okcdn.ru/fb.do"
+	defaultWebTokenURL  = "https://login.vk.ru/?act=web_token"
+	defaultExecuteURL   = "https://api.vk.ru/method/execute?v=5.282&client_id=6287487"
+	defaultCallTokenURL = "https://api.vk.ru/method/messages.getCallToken?v=5.282&client_id=6287487"
+	defaultOKCallsURL   = "https://calls.okcdn.ru/fb.do"
 
 	vkWebTokenAppID = "6287487"
 	okCallsAppKey   = "CGMMEJLGDIHBABABA"
@@ -35,6 +36,8 @@ type httpDoer interface {
 type endpoints struct {
 	webToken        string
 	execute         string
+	callToken       string
+	users           string
 	okCalls         string
 	checkCookieHost func(string) bool
 }
@@ -43,6 +46,8 @@ func defaultEndpoints() endpoints {
 	return endpoints{
 		webToken:        defaultWebTokenURL,
 		execute:         defaultExecuteURL,
+		callToken:       defaultCallTokenURL,
+		users:           "https://api.vk.ru/method/users.get?v=5.282&client_id=6287487",
 		okCalls:         defaultOKCallsURL,
 		checkCookieHost: isVKHost,
 	}
@@ -196,6 +201,17 @@ func fetchCallToken(
 	var out executeCallTokenResp
 	if _, err := postForm(ctx, client, profile, ua, ep.execute, form, "", nil, &out); err != nil {
 		return "", fmt.Errorf("getCallToken: %w", err)
+	}
+	// VK can reject execute because the token was issued for another IP,
+	// while accepting the same token on the direct messages method. Avoid
+	// repeatedly minting tokens for a session that is still usable.
+	if out.Error != nil && out.Error.Code == 5 && strings.Contains(strings.ToLower(out.Error.Msg), "ip address") {
+		out = executeCallTokenResp{}
+		if _, err := postForm(ctx, client, profile, ua, ep.callToken, neturl.Values{
+			"env": {"production"}, "access_token": {webToken},
+		}, "", nil, &out); err != nil {
+			return "", fmt.Errorf("getCallToken direct: %w", err)
+		}
 	}
 	if out.Error != nil {
 		switch out.Error.Code {

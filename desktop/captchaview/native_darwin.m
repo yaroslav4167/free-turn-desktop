@@ -32,8 +32,17 @@ static BOOL allowed(NSURL *url) {
     [view.configuration.websiteDataStore.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie*> *cookies) {
         if (!view || !window) { reading_cookies=NO; return; }
         NSMutableArray *parts=[NSMutableArray array];
+        NSMutableDictionary *values=[NSMutableDictionary dictionary];
+        NSMutableArray *names=[NSMutableArray array];
+        NSArray *ordered=[cookies sortedArrayUsingComparator:^NSComparisonResult(NSHTTPCookie *a, NSHTTPCookie *b) {
+            NSString *ad=a.domain.lowercaseString, *bd=b.domain.lowercaseString;
+            NSUInteger al=ad.length-([ad hasPrefix:@"."] ? 1 : 0);
+            NSUInteger bl=bd.length-([bd hasPrefix:@"."] ? 1 : 0);
+            if (al!=bl) return al<bl ? NSOrderedAscending : NSOrderedDescending;
+            return [ad compare:bd];
+        }];
         for (NSString *host in @[@"id.vk.com",@"vk.com",@"login.vk.com",@"id.vk.ru",@"m.vk.ru",@"vk.ru",@"login.vk.ru"]) {
-          for (NSHTTPCookie *c in cookies) {
+          for (NSHTTPCookie *c in ordered) {
             NSString *domain=c.domain.lowercaseString;
             BOOL subdomains=[domain hasPrefix:@"."];
             if (subdomains) domain=[domain substringFromIndex:1];
@@ -41,9 +50,11 @@ static BOOL allowed(NSURL *url) {
             if (![c.path isEqualToString:@"/"] || (c.expiresDate && [c.expiresDate timeIntervalSinceNow]<=0)) continue;
             if ([c.name rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@";=\r\n"]].location!=NSNotFound ||
                 [c.value rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@";\r\n"]].location!=NSNotFound) continue;
-            [parts addObject:[NSString stringWithFormat:@"%@=%@",c.name,c.value]];
+            if (!values[c.name]) [names addObject:c.name];
+            values[c.name]=c.value;
           }
         }
+        for (NSString *name in names) [parts addObject:[NSString stringWithFormat:@"%@=%@",name,values[name]]];
         NSString *header=[[parts componentsJoinedByString:@"; "] copy];
         [view evaluateJavaScript:@"navigator.userAgent" completionHandler:^(id ua, NSError *error) {
             reading_cookies=NO;

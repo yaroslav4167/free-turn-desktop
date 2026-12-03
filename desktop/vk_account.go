@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"image"
 	_ "image/jpeg"
 	"image/png"
@@ -27,13 +28,14 @@ import (
 // Presentation metadata only. Cookies, tokens and password never enter Wails
 // responses, profile exports, localStorage, diagnostics or notification text.
 type VKAccount struct {
-	Active      bool   `json:"active"`
-	Busy        bool   `json:"busy"`
-	DisplayName string `json:"displayName"`
-	ScreenName  string `json:"screenName"`
-	UserID      int64  `json:"userId"`
-	Avatar      string `json:"avatar"`
-	Error       string `json:"error"`
+	photoPending bool
+	Active       bool   `json:"active"`
+	Busy         bool   `json:"busy"`
+	DisplayName  string `json:"displayName"`
+	ScreenName   string `json:"screenName"`
+	UserID       int64  `json:"userId"`
+	Avatar       string `json:"avatar"`
+	Error        string `json:"error"`
 }
 
 type vkLoginTask struct {
@@ -64,6 +66,7 @@ func (a *App) VKAccount() VKAccount {
 		a.vkProfile = &VKAccount{}
 		if b, err := os.ReadFile(a.vkProfilePath()); err == nil && len(b) <= 2<<20 {
 			_ = json.Unmarshal(b, a.vkProfile)
+			a.vkProfile.photoPending = a.vkProfile.Avatar == ""
 		}
 	}
 	result := *a.vkProfile
@@ -75,7 +78,47 @@ func (a *App) VKAccount() VKAccount {
 	if a.vkLogin != nil {
 		result.Error = a.vkLogin.errorText
 	}
+	if result.Active && !result.Busy && missingVKProfile(result) && !a.vkProfileRefreshing &&
+		a.ctx != nil && a.ctx.Err() == nil && !time.Now().Before(a.vkProfileRetryAt) {
+		a.vkProfileRefreshing = true
+		a.vkProfileRetryAt = time.Now().Add(time.Minute)
+		revision, userID := a.vkRevision, result.UserID
+		go a.refreshVKProfile(revision, userID)
+	}
 	return result
+}
+
+func missingVKProfile(p VKAccount) bool {
+	return p.UserID > 0 && (p.photoPending || p.DisplayName == "" || p.DisplayName == fmt.Sprintf("id%d", p.UserID))
+}
+
+func (a *App) refreshVKProfile(revision uint64, userID int64) {
+	defer func() {
+		a.vkMu.Lock()
+		a.vkProfileRefreshing = false
+		a.vkMu.Unlock()
+	}()
+	p, err := mobile.RefreshVKProfile()
+	if err != nil || p == nil || p.UserID != userID || missingVKProfile(VKAccount{UserID: p.UserID, DisplayName: p.DisplayName}) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 8*time.Second)
+	defer cancel()
+	avatar := fetchVKAvatar(ctx, p.PhotoURL)
+	a.applyVKProfileRefresh(revision, userID, VKAccount{UserID: p.UserID, DisplayName: p.DisplayName, ScreenName: p.ScreenName, Avatar: avatar,
+		photoPending: p.PhotoURL != "" && avatar == ""})
+}
+
+func (a *App) applyVKProfileRefresh(revision uint64, userID int64, profile VKAccount) {
+	a.vkMu.Lock()
+	defer a.vkMu.Unlock()
+	if a.ctx == nil || a.ctx.Err() != nil || a.vkRevision != revision || a.vkLogin != nil ||
+		a.vkProfile == nil || a.vkProfile.UserID != userID || profile.UserID != userID || !mobile.HasVKSession() {
+		return
+	}
+	a.vkProfile = &profile
+	b, _ := json.Marshal(a.vkProfile)
+	_ = writePrivateFile(a.vkProfilePath(), b)
 }
 
 // The sign-in action is independent of connecting. The main page shows it below
@@ -252,7 +295,9 @@ func (a *App) saveVKLogin(ctx context.Context, task *vkLoginTask, revision uint6
 	if err := mobile.SetVKSession(session.Cookies, session.UserAgent); err != nil {
 		return errors.New(locale.Text("Не удалось сохранить сессию VK.", "Could not save the VK session."))
 	}
-	a.vkProfile = &VKAccount{DisplayName: profile.DisplayName, ScreenName: profile.ScreenName, UserID: profile.UserID, Avatar: avatar}
+	a.vkProfile = &VKAccount{DisplayName: profile.DisplayName, ScreenName: profile.ScreenName, UserID: profile.UserID, Avatar: avatar,
+		photoPending: profile.PhotoURL != "" && avatar == ""}
+	a.vkProfileRetryAt = time.Time{}
 	b, _ := json.Marshal(a.vkProfile)
 	_ = writePrivateFile(a.vkProfilePath(), b)
 	return nil

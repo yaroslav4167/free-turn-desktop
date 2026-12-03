@@ -36,7 +36,7 @@ export default function VKAccountCard({vk, connected, onDialogChange}: {vk: VKAc
         {avatar ? <img src={avatar} alt="" /> : <Icon name="user" size={26} />}
       </span>
       <div className="vk-account-identity"><h2>{name}</h2>
-        {active && (account?.screenName || account?.userId) && <p className="vk-account-handle">{account.screenName ? '@'+account.screenName : 'id'+account.userId}</p>}
+        {active && (account?.screenName || (account?.userId && name !== 'id'+account.userId)) && <p className="vk-account-handle">{account.screenName ? '@'+account.screenName : 'id'+account.userId}</p>}
         <span className={'vk-session-pill' + (active ? ' authorized' : '')}>
           {active ? tr('Аккаунт подключён', 'Account linked') : tr('Вход не выполнен', 'Not signed in')}
         </span>

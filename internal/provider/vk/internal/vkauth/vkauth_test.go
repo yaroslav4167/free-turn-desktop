@@ -19,6 +19,7 @@ import (
 
 	fhttp "github.com/bogdanfinn/fhttp"
 	"github.com/samosvalishe/free-turn-proxy/internal/provider"
+	"github.com/samosvalishe/free-turn-proxy/internal/provider/vk/internal/browserprofile"
 )
 
 // stdHTTPDoer адаптирует net/http.Client под httpDoer для тестов с httptest.Server.
@@ -64,6 +65,8 @@ func newTestAccount(t *testing.T, srv *httptest.Server, cfg AccountConfig) *Acco
 	a.ep = endpoints{
 		webToken:        srv.URL + "/web_token",
 		execute:         srv.URL + "/execute",
+		callToken:       srv.URL + "/call_token",
+		users:           srv.URL + "/users",
 		okCalls:         srv.URL + "/fb.do",
 		checkCookieHost: func(string) bool { return true },
 	}
@@ -71,6 +74,66 @@ func newTestAccount(t *testing.T, srv *httptest.Server, cfg AccountConfig) *Acco
 		return &stdHTTPDoer{client: srv.Client()}, nil
 	}
 	return a
+}
+
+func TestCallTokenFallsBackOnlyForExecuteIPMismatch(t *testing.T) {
+	for _, tc := range []struct {
+		name, execute, direct string
+		wantDirect            bool
+		wantErr               error
+	}{
+		{"IP mismatch", `{"error":{"error_code":5,"error_msg":"User authorization failed: access_token was given to another ip address."}}`, `{"response":{"token":"synthetic-call-token"}}`, true, nil},
+		{"expired", `{"error":{"error_code":5,"error_msg":"access_token has expired"}}`, "", false, errWebTokenStale},
+		{"direct also expired", `{"error":{"error_code":5,"error_msg":"another ip address"}}`, `{"error":{"error_code":5}}`, true, errWebTokenStale},
+		{"direct rate limited", `{"error":{"error_code":5,"error_msg":"another ip address"}}`, `{"error":{"error_code":29}}`, true, ErrVKRateLimit},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var directCalls atomic.Int32
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Header.Get("Cookie") != "" {
+					t.Error("cookies leaked to API")
+				}
+				if r.Method != http.MethodPost {
+					t.Error("expected POST")
+				}
+				if err := r.ParseForm(); err != nil {
+					t.Error(err)
+				}
+				if r.Form.Get("access_token") != "synthetic-web-token" {
+					t.Error("missing web token")
+				}
+				if r.URL.Path == "/execute" {
+					fmt.Fprint(w, tc.execute)
+					return
+				}
+				if r.URL.Path != "/call_token" {
+					t.Error("unexpected API path")
+					return
+				}
+				directCalls.Add(1)
+				if r.Form.Get("env") != "production" || r.Form.Get("code") != "" {
+					t.Error("incorrect direct method parameters")
+				}
+				fmt.Fprint(w, tc.direct)
+			}))
+			defer srv.Close()
+			token, err := fetchCallToken(t.Context(), &stdHTTPDoer{client: srv.Client()}, browserprofile.For(browserprofile.Desktop, "test"),
+				endpoints{execute: srv.URL + "/execute", callToken: srv.URL + "/call_token"}, "", "synthetic-web-token")
+			if !errors.Is(err, tc.wantErr) {
+				t.Fatalf("unexpected result: %v", err)
+			}
+			if tc.wantErr == nil && token != "synthetic-call-token" {
+				t.Error("missing call token")
+			}
+			wantCalls := int32(0)
+			if tc.wantDirect {
+				wantCalls = 1
+			}
+			if directCalls.Load() != wantCalls {
+				t.Error("unexpected number of direct calls")
+			}
+		})
+	}
 }
 
 func TestParseSessionInput(t *testing.T) {

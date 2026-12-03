@@ -65,6 +65,9 @@ test('README screenshots are present and large enough to read', () => {
   const readme = readFileSync(join(root, 'README.md'), 'utf8')
   const images = [...readme.matchAll(/\[[^\]]*\]\((docs\/screenshots\/[^)]+\.png)\)/g)]
   assert.equal(images.length, 3)
+  assert.deepEqual(images.map(([, path]) => path).sort(), [
+    'docs/screenshots/connection.png', 'docs/screenshots/servers.png', 'docs/screenshots/settings.png',
+  ])
   for (const [, path] of images) {
     const png = readFileSync(join(root, path))
     assert.equal(png.subarray(1, 4).toString(), 'PNG')
@@ -82,6 +85,7 @@ test('Russian README opens with the canonical logo and interface collage', () =>
   for (const heading of ['## Возможности', '## Установка', '## Сборка', '## Поддержка', '## Документация и благодарности']) {
     assert.ok(readme.includes(heading), heading)
   }
+  assert.match(readme, /\[Скачать\]\(https:\/\/github\.com\/yaroslav4167\/free-turn-desktop\/releases\/latest\)/)
   assert.match(readme, /демонстрационн/i)
   const png = readFileSync(join(root, 'docs/screenshots/interface-collage.png'))
   assert.equal(png.subarray(1, 4).toString(), 'PNG')

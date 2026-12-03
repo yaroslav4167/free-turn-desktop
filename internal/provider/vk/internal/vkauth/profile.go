@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -36,7 +37,8 @@ func VerifySession(ctx context.Context, dialer net.Dialer, raw, ua string) (Sess
 		return SessionData{}, UserProfile{}, err
 	}
 	defer client.CloseIdleConnections()
-	return verifyProfile(ctx, client, p, defaultEndpoints(), "https://api.vk.ru/method/users.get?v=5.282&client_id=6287487", s)
+	ep := defaultEndpoints()
+	return verifyProfile(ctx, client, p, ep, ep.users, s)
 }
 
 func verifyProfile(ctx context.Context, client httpDoer, p browserprofile.Profile, ep endpoints, usersURL string, s SessionData) (SessionData, UserProfile, error) {
@@ -74,12 +76,16 @@ func verifyProfile(ctx context.Context, client httpDoer, p browserprofile.Profil
 			HasPhoto   *int   `json:"has_photo"`
 		} `json:"response"`
 	}
-	_, err = postForm(ctx, client, p, s.UserAgent, usersURL, url.Values{
+	form := url.Values{
 		"access_token": {token.Data.AccessToken}, "fields": {"screen_name,photo_200,photo_100,has_photo"},
-	}, "", nil, &users)
+	}
+	if id > 0 {
+		form.Set("user_ids", strconv.FormatInt(id, 10))
+	}
+	_, err = postForm(ctx, client, p, s.UserAgent, usersURL, form, "", nil, &users)
 	// A missing avatar or temporary users.get failure must not reject a verified
 	// web session. Never attach somebody else's cached profile as a fallback.
-	if err == nil && len(users.Response) > 0 {
+	if err == nil && len(users.Response) == 1 && id > 0 && users.Response[0].ID == id {
 		u := users.Response[0]
 		out.UserID, out.ScreenName = u.ID, strings.TrimSpace(u.ScreenName)
 		out.DisplayName = strings.TrimSpace(u.FirstName + " " + u.LastName)
@@ -101,4 +107,44 @@ func verifyProfile(ctx context.Context, client httpDoer, p browserprofile.Profil
 		return SessionData{}, UserProfile{}, ctx.Err()
 	}
 	return s, out, nil
+}
+
+// RefreshProfile serializes cookie rotation with credential requests. Profile
+// failures never invalidate a usable session or request another sign-in.
+func (a *Account) RefreshProfile(ctx context.Context) (UserProfile, error) {
+	a.fetchMu.Lock()
+	defer a.fetchMu.Unlock()
+	cookies, ua, gen := a.sessionSnapshot()
+	if cookies == "" {
+		return UserProfile{}, ErrSessionRequired
+	}
+	client, err := a.ensureClient()
+	if err != nil {
+		return UserProfile{}, err
+	}
+	s, profile, err := verifyProfile(ctx, client, a.profile, a.ep,
+		a.ep.users, SessionData{Cookies: cookies, UserAgent: ua})
+	if err != nil {
+		return UserProfile{}, err
+	}
+	a.persistMu.Lock()
+	a.stateMu.Lock()
+	if a.sessionGen != gen || ctx.Err() != nil {
+		a.stateMu.Unlock()
+		a.persistMu.Unlock()
+		return UserProfile{}, context.Canceled
+	}
+	changed := a.cookies.header() != s.Cookies
+	if changed {
+		a.cookies.setAll(s.Cookies)
+	}
+	a.stateMu.Unlock()
+	if changed && len(a.statePaths) > 0 {
+		SaveSession(a.statePaths, s)
+	}
+	a.persistMu.Unlock()
+	if changed && a.onCookiesUpdated != nil {
+		a.onCookiesUpdated(s.Cookies)
+	}
+	return profile, nil
 }
