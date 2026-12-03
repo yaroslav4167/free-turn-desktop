@@ -2,6 +2,10 @@
   "code": "en",
   "name": "English",
   "messages": {
+    "Изменения обновления": "Update changes",
+    "Изменения после {current} до {latest}": "Changes after {current} up to {latest}",
+    "Загрузка изменений всех версий…": "Loading changes for all versions…",
+    "Не удалось загрузить все версии. Ниже — изменения последнего релиза.": "Could not load all versions. Showing the latest release notes below.",
     "Войти через отдельное окно VK.": "Sign in using a separate VK window.",
     "Продолжить вход": "Continue sign-in",
     "Аккаунт подключён": "Account linked",

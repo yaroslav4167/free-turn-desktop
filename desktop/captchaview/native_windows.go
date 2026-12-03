@@ -132,6 +132,14 @@ func eventURI(args *comObject) string {
 	return windows.UTF16PtrToString(value)
 }
 
+func showNavigationError(hwnd uintptr, labels Labels) {
+	warning := labels.LoadError
+	if warning == "" {
+		warning = "Could not load the page. Select Reload to retry."
+	}
+	winCall("SetWindowTextW", hwnd, uintptr(unsafe.Pointer(wide(labels.Title+" · "+warning))))
+}
+
 func runNative(cfg childConfig) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -142,6 +150,7 @@ func runNative(cfg childConfig) error {
 	defer ole32.NewProc("CoUninitialize").Call()
 	var browser *edge.Chromium
 	var collectSession func()
+	var navigate func(string)
 	var reloadButton, externalButton uintptr
 	closing := false
 	proc := syscall.NewCallback(func(hwnd uintptr, message uint32, wparam, lparam uintptr) uintptr {
@@ -163,8 +172,8 @@ func runNative(cfg childConfig) error {
 			}
 			return 0
 		case 0x0111: // WM_COMMAND
-			if wparam&0xffff == 1 && browser != nil && browser.GetController() != nil {
-				browser.Navigate(cfg.URL)
+			if wparam&0xffff == 1 && !closing && navigate != nil {
+				navigate(cfg.URL)
 			}
 			if wparam&0xffff == 2 {
 				if cfg.Auth {
@@ -274,6 +283,18 @@ func runNative(cfg childConfig) error {
 	if err != nil {
 		return err
 	}
+	navigate = func(uri string) {
+		// Chromium.Navigate invokes os.Exit even after SetErrorCallback.
+		// Use the HRESULT-returning API so a failed VK/SSO navigation is
+		// recoverable instead of terminating the entire login child.
+		if err := webview.Navigate(uri); err != nil {
+			if cfg.Auth {
+				showNavigationError(hwnd, cfg.Labels)
+			} else {
+				nativeCommand(3)
+			}
+		}
+	}
 	blockedNavigation := false
 	validNavigation := ValidURL
 	if cfg.Auth {
@@ -288,7 +309,7 @@ func runNative(cfg childConfig) error {
 	popup := &viewEvent{vtbl: &eventVTable, invoke: func(args *comObject) {
 		comCall(args, 6, 1)
 		if uri := eventURI(args); cfg.Auth && ValidAuthURL(uri) {
-			browser.Navigate(uri)
+			navigate(uri)
 		}
 	}}
 	var pinned runtime.Pinner
@@ -359,20 +380,35 @@ func runNative(cfg childConfig) error {
 	}
 	browser.NavigationCompletedCallback = func(_ *edge.ICoreWebView2, args *edge.ICoreWebView2NavigationCompletedEventArgs) {
 		var success int32
-		if blockedNavigation {
-			blockedNavigation = false
+		if closing {
 			return
 		}
-		if !closing && (comCall((*comObject)(unsafe.Pointer(args)), 3, uintptr(unsafe.Pointer(&success))) != 0 || success == 0) {
+		readOK := comCall((*comObject)(unsafe.Pointer(args)), 3, uintptr(unsafe.Pointer(&success))) == 0
+		var webError int32 = -1
+		if readOK && success == 0 {
+			comCall((*comObject)(unsafe.Pointer(args)), 4, uintptr(unsafe.Pointer(&webError)))
+		}
+		outcome := completedNavigation(cfg.Auth, blockedNavigation, readOK && success != 0, webError)
+		blockedNavigation = false
+		switch outcome {
+		case navigationIgnored:
+			return
+		case navigationRetry:
+			// A non-modal, credential-free warning. Do not send FAILED or
+			// WM_CLOSE on redirects, offline pages, TLS errors or failed SSO.
+			showNavigationError(hwnd, cfg.Labels)
+			return
+		case navigationFailed:
 			nativeCommand(3)
 			return
 		}
+		winCall("SetWindowTextW", hwnd, uintptr(unsafe.Pointer(wide(cfg.Labels.Title))))
 		if cfg.Auth && !closing && collectSession != nil {
 			collectSession()
 		}
 	}
 	fmt.Println("READY")
-	browser.Navigate(cfg.URL)
+	navigate(cfg.URL)
 	if cfg.Auth {
 		winCall("SetTimer", hwnd, 1, 2000, 0)
 	}

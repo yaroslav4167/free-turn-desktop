@@ -135,6 +135,7 @@ func (a *App) loginVK(parent context.Context) (string, string, error) {
 	var profile vk.UserProfile
 	var avatar string
 	session, err := captchaview.Login(ctx, captchaview.Labels{
+		LoadError: locale.Text("Не удалось загрузить страницу. Проверьте интернет и нажмите «Перезагрузить».", "Could not load the page. Check your connection and select Reload."),
 		Title:    locale.Text("FreeTurn · Вход в VK", "FreeTurn · VK sign-in"),
 		Reload:   locale.Text("Перезагрузить", "Reload"),
 		External: locale.Text("Продолжить", "Continue"),

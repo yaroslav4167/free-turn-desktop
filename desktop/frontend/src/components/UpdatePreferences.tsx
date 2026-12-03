@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom'
 import {desktop, UpdateState} from '../desktop'
 import Icon from './Icon'
 import InfoTip from './InfoTip'
-import {ReleaseNotesContent} from './ReleaseNotes'
+import UpdateReleaseNotes from './UpdateReleaseNotes'
 import {useDialogFocus} from '../useDialogFocus'
 import {EventsOn} from '../api'
 import ReleaseHistoryDialog from './ReleaseHistoryDialog'
@@ -75,7 +75,7 @@ function UpdateDialog({initial, onClose, onOpen}: {initial:UpdateState; onClose:
         <h2 id="update-dialog-title">{state.currentKnown ? tr('Доступно обновление', 'Update available') : tr('Доступен стабильный релиз', 'Stable release available')} FreeTurn {state.latestVersion}</h2>
         <button className="btn ghost modal-close" aria-label={tr('Скрыть уведомление об обновлении', 'Dismiss update notification')} onClick={close}><Icon name="close" size={18} /></button>
       </div>
-      {state.releaseNotes?.trim() ? <ReleaseNotesContent text={state.releaseNotes} /> : <p className="settings-note">{tr('Описание изменений не опубликовано.', 'Release notes have not been published.')}</p>}
+      <UpdateReleaseNotes state={state} />
       {(error || (!busy && state.error)) && <div className="notice error" role="alert">{error || state.error}</div>}
       {progress && <section className="update-task" aria-busy="true">
         <strong role="status">{progress.title}</strong>

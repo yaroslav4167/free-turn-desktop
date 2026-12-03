@@ -47,6 +47,10 @@ func (a *App) ReleaseHistory() ([]updates.ReleaseEntry, error) {
 	return a.updater.History(a.updateContext)
 }
 
+func (a *App) UpdateReleaseHistory() ([]updates.ReleaseEntry, error) {
+	return a.updater.PendingHistory(a.updateContext)
+}
+
 func (a *App) checkForUpdates(ctx context.Context) error {
 	err := a.updater.Check(ctx)
 	if ctx.Err() == nil {

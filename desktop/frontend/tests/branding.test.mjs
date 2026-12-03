@@ -63,7 +63,7 @@ test('Windows EXE icon contains the current logo at shell and high-DPI sizes', (
 
 test('README screenshots are present and large enough to read', () => {
   const readme = readFileSync(join(root, 'README.md'), 'utf8')
-  const images = [...readme.matchAll(/!\[[^\]]*\]\((docs\/screenshots\/[^)]+\.png)\)/g)]
+  const images = [...readme.matchAll(/\[[^\]]*\]\((docs\/screenshots\/[^)]+\.png)\)/g)]
   assert.equal(images.length, 3)
   for (const [, path] of images) {
     const png = readFileSync(join(root, path))
@@ -79,7 +79,7 @@ test('Russian README opens with the canonical logo and interface collage', () =>
   const collage = readme.indexOf('src="docs/screenshots/interface-collage.png"')
   assert.ok(logo >= 0 && collage > logo)
   assert.ok(collage < readme.indexOf('## Возможности'))
-  for (const heading of ['## Возможности', '## Скачать', '## Установка', '## Сборка из исходников']) {
+  for (const heading of ['## Возможности', '## Установка', '## Сборка', '## Поддержка', '## Документация и благодарности']) {
     assert.ok(readme.includes(heading), heading)
   }
   assert.match(readme, /демонстрационн/i)

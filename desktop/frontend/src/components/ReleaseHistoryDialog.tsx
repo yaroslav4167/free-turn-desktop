@@ -40,7 +40,7 @@ export default function ReleaseHistoryDialog({repository, onClose}: {repository:
   </div>,document.body)
 }
 
-function HistoryEntry({entry}: {entry:ReleaseHistoryEntry}) {
+export function HistoryEntry({entry}: {entry:ReleaseHistoryEntry}) {
   const date=new Date(entry.publishedAt)
   return <article className="release-history-entry">
     <header><strong>{entry.version}</strong>{Number.isFinite(date.getTime()) && <time dateTime={entry.publishedAt}>{date.toLocaleDateString(currentLanguage())}</time>}</header>

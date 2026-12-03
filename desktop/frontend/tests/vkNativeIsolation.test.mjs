@@ -33,3 +33,13 @@ test('each native login uses HttpOnly-capable cookie APIs and keeps media captur
   assert.match(windows, /SetGlobalPermission\(edge.CoreWebView2PermissionStateDeny\)/)
   for (const source of [linux, mac, windows]) assert.doesNotMatch(source, /document\.cookie/)
 })
+
+test('Windows login keeps failed redirects recoverable instead of exiting through Chromium.Navigate', () => {
+  const windows = read('captchaview/native_windows.go')
+  assert.doesNotMatch(windows, /browser\.Navigate\(/)
+  assert.match(windows, /if err := webview\.Navigate\(uri\); err != nil/)
+  assert.match(windows, /completedNavigation\(cfg\.Auth,/)
+  const retry = windows.slice(windows.indexOf('case navigationRetry:'), windows.indexOf('case navigationFailed:'))
+  assert.match(retry, /showNavigationError/)
+  assert.doesNotMatch(retry, /nativeCommand\(|winCall\("PostMessageW"/)
+})

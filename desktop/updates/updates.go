@@ -63,6 +63,7 @@ type release struct {
 }
 
 type Manager struct {
+	rangeHistory    rangeHistoryCache
 	historyMu       sync.Mutex
 	history         []ReleaseEntry
 	historyExpires  time.Time

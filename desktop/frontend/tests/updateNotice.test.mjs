@@ -25,7 +25,7 @@ test('update detection opens a dismissible dialog with visible changes and expli
   const component=readFileSync(new URL('../src/components/UpdatePreferences.tsx',import.meta.url),'utf8')
   assert.match(component,/blocked \|\| !state\?\.available \|\| dismissed === updateNoticeId\(state\)/)
   assert.match(component,/useDialogFocus\(close\)/)
-  assert.match(component,/<ReleaseNotesContent text=\{state.releaseNotes\}/)
+  assert.match(component,/<UpdateReleaseNotes state=\{state\}/)
   assert.match(component,/run\('installing',\(\)=>desktop\(\).InstallUpdate\(\)\)/)
   assert.match(component,/run\('downloading',\(\)=>desktop\(\).DownloadUpdate\(\)\)/)
   assert.match(component,/saveDismissedUpdate\(id\)/)
@@ -41,6 +41,8 @@ test('large changelogs scroll inside the dialog while action buttons remain outs
   assert.match(css,/\.release-notes-body\s*\{[^}]*overflow-y: auto/)
   assert.match(css,/\.update-dialog \.release-notes-body\s*\{[^}]*max-height: min\(45vh, 360px\)/)
   assert.match(css,/\.update-dialog > :not\(\.release-notes-body\)\s*\{[^}]*flex-shrink: 0/)
+  assert.match(css,/\.update-dialog > \.update-release-notes\s*\{[^}]*overflow-y: auto/)
+  assert.match(css,/\.release-history-entry \.release-notes-body\s*\{[^}]*overflow: visible/)
 })
 
 test('completed checks update the UI immediately without a stale poll overwriting the event', () => {

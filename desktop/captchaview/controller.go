@@ -20,10 +20,11 @@ import (
 const ChildFlag = "--captcha-window"
 
 type Labels struct {
-	Error    string `json:"error,omitempty"`
-	Title    string `json:"title"`
-	Reload   string `json:"reload"`
-	External string `json:"external"`
+	LoadError string `json:"loadError,omitempty"`
+	Error     string `json:"error,omitempty"`
+	Title     string `json:"title"`
+	Reload    string `json:"reload"`
+	External  string `json:"external"`
 }
 
 type childConfig struct {
