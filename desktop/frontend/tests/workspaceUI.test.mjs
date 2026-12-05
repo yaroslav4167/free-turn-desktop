@@ -38,7 +38,8 @@ test('Workspace main screen never requires VK; source selection is per profile a
   assert.match(form,/Источник TURN/)
   assert.match(form,/<button[^>]*aria-pressed="true"[^>]*disabled[^>]*>VK Workspace/)
   assert.match(form,/Гостевые ссылки VK Workspace/)
-  assert.doesNotMatch(form,/Потоков на аккаунт/)
+  assert.match(form,/Потоков на аккаунт/)
+  assert.equal((form.match(/type="range"/g)||[]).length,2)
   assert.match(form,/role="group"[^>]*>.*?VK Calls<\/button><button[^>]*>VK Workspace<\/button><\/div><span class="relay-source-caption guest"/s)
 })
 

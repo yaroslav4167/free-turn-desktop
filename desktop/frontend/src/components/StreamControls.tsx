@@ -38,11 +38,13 @@ export default function StreamControls({value, onChange}: {
           onChange={e => onChange(changeStreamCount(value, Number(e.target.value), ceilings))} />
         <small id={`${id}-n-hint`}>{tr('На каждую ссылку · рекомендуется 8–12', 'Per link · 8–12 recommended')}</small>
       </div>
-      {!workspace && <div className="field stream-control">
+      <div className="field stream-control">
         <div className="stream-label">
           <label htmlFor={`${id}-account`}>{tr('Потоков на аккаунт', 'Streams per account')}</label>
           <InfoTip label={tr('Как распределяются потоки по аккаунтам', 'How streams are grouped by account')}>
-            {tr('На каждой ссылке потоки независимо делятся на группы с общими TURN-доступами (сессиями VK). Это значение не может превышать число потоков на ссылку. Последняя группа может быть неполной; несколько ссылок не увеличивают этот предел.', 'Each link independently groups streams sharing TURN credentials (VK sessions). This value cannot exceed streams per link. The last group may be partial; adding links does not increase this limit.')}
+            {workspace
+              ? tr('В Workspace «аккаунт» — отдельная гостевая сессия, без входа в VK. Это число потоков с общими TURN-доступами на каждой ссылке. Последняя группа может быть неполной.', 'In Workspace, an “account” is a separate guest session, with no VK sign-in. This is the number of streams sharing TURN credentials per link. The last group may be partial.')
+              : tr('На каждой ссылке потоки независимо делятся на группы с общими TURN-доступами (сессиями VK). Это значение не может превышать число потоков на ссылку. Последняя группа может быть неполной; несколько ссылок не увеличивают этот предел.', 'Each link independently groups streams sharing TURN credentials (VK sessions). This value cannot exceed streams per link. The last group may be partial; adding links does not increase this limit.')}
             <p>{tr('Расчётных групп на ссылку: {perLink}; всего: {total}. Это не счётчик реально авторизованных аккаунтов.', {perLink: settings.groupsPerLink, total: settings.groups})}</p>
           </InfoTip>
           <output htmlFor={`${id}-account`} aria-live="off">{settings.perAccount}</output>
@@ -51,7 +53,7 @@ export default function StreamControls({value, onChange}: {
           value={settings.perAccount} aria-describedby={`${id}-account-hint`}
           onChange={e => onChange(changeStreamsPerAccount(value, Number(e.target.value), ceilings))} />
         <small id={`${id}-account-hint`}>{tr('Не больше потоков на одну ссылку', 'Cannot exceed streams per link')}</small>
-      </div>}
+      </div>
     </div>
     <p id={`${id}-summary`} className="stream-summary">
       {settings.links > 0

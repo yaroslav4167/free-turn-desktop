@@ -136,4 +136,8 @@ func (p *Provider) DropCredentials(int) {
 }
 
 // SetCaptchaSolver installs the automatic handler before the provider starts.
-func (p *Provider) SetCaptchaSolver(solver captchasolver.Solver) { p.solver = solver }
+func (p *Provider) SetCaptchaSolver(solver captchasolver.Solver) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.solver = solver
+}

@@ -2,6 +2,7 @@
   "code": "en",
   "name": "English",
   "messages": {
+    "В Workspace «аккаунт» — отдельная гостевая сессия, без входа в VK. Это число потоков с общими TURN-доступами на каждой ссылке. Последняя группа может быть неполной.": "In Workspace, an “account” is a separate guest session, with no VK sign-in. This is the number of streams sharing TURN credentials per link. The last group may be partial.",
     "Гостевая ссылка VK Workspace": "VK Workspace guest link",
     "Гостевой вход Workspace: аккаунт VK и cookies не нужны.": "Workspace guest access: no VK account or cookies needed.",
     "Для VK Calls понадобится ваш аккаунт VK.": "VK Calls will require your VK account.",

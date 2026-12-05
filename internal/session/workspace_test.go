@@ -27,3 +27,22 @@ func TestWorkspaceBuildsGuestProvidersWithoutVKAccount(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkspaceUsesConfiguredStreamsPerGuestSession(t *testing.T) {
+	cfg := &config.Client{
+		Provider: config.ProviderOpts{Name: config.ProviderWorkspace},
+		VK: config.VKOpts{
+			Links:          []string{"https://calls.myteam.mail.ru/join/Synthetic"},
+			StreamsPerCred: 5,
+		},
+		TURN: config.TURNOpts{N: 12},
+	}
+	p, account, err := buildProvider(cfg, net.Dialer{}, nil, logx.Nop(), 12)
+	if err != nil || account != nil {
+		t.Fatal("guest grouping required a VK account", err)
+	}
+	defer p.(interface{ Close() }).Close()
+	if p.Name() != "vk-workspace(groups=3)" {
+		t.Fatal("Workspace ignored streamsPerCred")
+	}
+}

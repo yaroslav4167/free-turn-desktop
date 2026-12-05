@@ -75,7 +75,7 @@ func buildProvider(
 		}
 		providers := make([]provider.Provider, 0, len(cfg.VK.Links))
 		for i, link := range cfg.VK.Links {
-			p, err := workspace.New(link, dialer, cfg.TURN.TransportUDP)
+			p, err := workspace.NewGroups(link, dialer, cfg.TURN.TransportUDP, cfg.TURN.N, cfg.VK.StreamsPerCred)
 			if err != nil {
 				return nil, nil, fmt.Errorf("workspace provider [%d]: %w", i, err)
 			}

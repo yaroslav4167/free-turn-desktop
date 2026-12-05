@@ -1,5 +1,5 @@
 // -n is per link, not a global total (internal/session/session.go).
-// multi.Provider assigns each link its own 1-based stream IDs; the VK cache
+// multi.Provider assigns each link its own 1-based stream IDs; each source
 // groups those IDs independently by streamsPerCred.
 export const MOBILE_STREAM_MAX = 128
 export const MOBILE_ACCOUNT_MAX = 50
