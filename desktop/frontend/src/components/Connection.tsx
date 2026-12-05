@@ -14,6 +14,7 @@ import {progressLabel} from '../connectionProgress'
 import {useEffect, useState} from 'react'
 import {VKAuthBanner} from './VKAccount'
 import type {VKAccountController} from '../useVKAccount'
+import {relayProvider, relayLinkError} from '../relaySource'
 
 function rate(value: number): string {
   if (value >= 1024 * 1024) return (value / (1024 * 1024)).toFixed(1) + tr(' МБ/с', ' MB/s')
@@ -60,6 +61,10 @@ export default function Connection({
   const active = pending || !['idle', 'error'].includes(status.state)
   const activeServer = servers.find((s) => s.id === (pending ? pendingServerId ?? selected?.id : status.serverId))
   const vpn = (active ? activeServer : selected)?.connMode === 'vpn'
+  const profile = active ? activeServer : selected
+  const source = (!pending && active ? (status as backend.Status & {provider?: string}).provider || relayProvider(profile) : relayProvider(profile)) || 'vk'
+  const sourceError = profile ? relayLinkError(profile) : ''
+  const missingWorkspaceLink = source === 'workspace' && !profile?.vkLinks?.some(link => link.trim())
   const presentation = connectionState(status.state, pending, vpn)
   const [stage, setStage] = useState('')
   useEffect(() => {
@@ -102,7 +107,7 @@ export default function Connection({
         <button
           className={'power-button' + (active ? ' is-active' : '')}
           onClick={active ? onDisconnect : onConnect}
-          disabled={(!selected && !active) || (pending && !active) || (vkAccount.busy && !active)}
+          disabled={(!selected && !active) || (pending && !active) || (!active && (!!sourceError || missingWorkspaceLink || (source === 'vk' && vkAccount.busy)))}
           aria-label={presentation.ariaLabel}
           aria-busy={presentation.busy}
           aria-pressed={connected}
@@ -128,11 +133,15 @@ export default function Connection({
           </span>
           <span className="power-action">{presentation.action}</span>
         </button>
-        {(active ? activeServer : selected)?.provider !== 'direct' &&
+        {source === 'vk' &&
           <VKAuthBanner vk={vkAccount} expired={status.state === 'auth_required'} />}
-        {vkAccount.error && !vkAccount.busy && !vkAccount.account?.active && <div className="notice error connection-error vk-account-error" role="alert">
+        {source === 'vk' && vkAccount.error && !vkAccount.busy && !vkAccount.account?.active && <div className="notice error connection-error vk-account-error" role="alert">
           <span>{vkAccount.error}</span>
           <button className="vk-error-dismiss" aria-label={tr('Закрыть', 'Dismiss')} onClick={vkAccount.dismissError}><Icon name="close" size={16} /></button>
+        </div>}
+        {!active && (sourceError || missingWorkspaceLink) && <div className="notice info connection-error">
+          {sourceError || tr('Добавьте гостевую ссылку VK Workspace в профиль.', 'Add a VK Workspace guest link to this profile.')}
+          {' '}<button className="btn small" onClick={onEdit}>{tr('Настроить', 'Configure')}</button>
         </div>}
         <h2 aria-live="polite">{presentation.busy && progressLabel(stage) || presentation.heading}</h2>
         <p>
@@ -142,6 +151,7 @@ export default function Connection({
               ? tr('Нажмите, чтобы подключиться к выбранному серверу', 'Click to connect to the selected server')
               : tr('Добавьте первый сервер, чтобы начать', 'Add your first server to get started')}
         </p>
+        {source === 'workspace' && <p className="workspace-connection-hint">{tr('Гостевой вход через VK Workspace · без аккаунта VK', 'Guest access via VK Workspace · no VK account needed')}</p>}
         {status.state === 'error' && status.errMsg && (
           <div className="notice error connection-error">{status.errMsg}</div>
         )}

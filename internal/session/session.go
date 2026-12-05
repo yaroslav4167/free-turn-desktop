@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/samosvalishe/free-turn-proxy/internal/captchasolver"
 	"net"
 	"sync"
 	"sync/atomic"
@@ -92,10 +93,11 @@ func (o Options) withDefaults() Options {
 type Deps struct {
 	// Desktop captures the physical gateway before installing tunnel routes.
 	RouteCallback func(net.IP)
-	Logger        logx.Logger
-	Observer      Observer
-	VKAccount     *vk.Account
-	AuthPending   func() bool
+	WorkspaceCaptcha func(net.Dialer) captchasolver.Solver
+	Logger           logx.Logger
+	Observer         Observer
+	VKAccount        *vk.Account
+	AuthPending      func() bool
 	// LocalPipe подменяет локальный UDP-сокет прямым каналом в памяти.
 	LocalPipe net.PacketConn
 	Options   Options

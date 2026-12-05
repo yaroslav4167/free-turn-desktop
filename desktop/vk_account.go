@@ -142,7 +142,7 @@ func (a *App) OpenVKLogin() error {
 	if a.engine.Status().AuthRequired {
 		return nil
 	}
-	a.engine.Disconnect()
+	a.engine.DisconnectVK()
 	ctx := a.ctx
 	if ctx == nil {
 		return errors.New("application is not ready")
@@ -264,7 +264,7 @@ func (a *App) importVKCookies(raw string, verify func(context.Context, vk.Sessio
 	}()
 	// As with native sign-in, a failed tunnel must not capture verification.
 	// The settings dialog warns before the explicit Verify action.
-	a.engine.Disconnect()
+	a.engine.DisconnectVK()
 	verified, profile, err := verify(ctx, data)
 	if ctx.Err() != nil {
 		if errors.Is(ctx.Err(), context.Canceled) {
@@ -313,7 +313,7 @@ func (a *App) ClearVKSession() error {
 		a.vkLogin = nil
 	}
 	a.vkMu.Unlock()
-	a.engine.Disconnect()
+	a.engine.DisconnectVK()
 	a.vkMu.Lock()
 	defer a.vkMu.Unlock()
 	if err := mobile.ClearVKSession(); err != nil {

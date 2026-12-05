@@ -110,6 +110,11 @@ func ParseShareLink(raw string) (*ShareLink, error) {
 	if p.Provider == "" || p.Peer == "" {
 		return nil, errors.New("link missing provider/peer")
 	}
+	source := Server{Provider: p.Provider, VKLinks: []string{p.VKLink}}
+	if err := source.ValidateRelaySource(); err != nil {
+		return nil, err
+	}
+	p.Provider = source.RelayProvider()
 
 	link := &ShareLink{
 		Bond:           p.Bond,
@@ -145,6 +150,11 @@ func ParseShareLink(raw string) (*ShareLink, error) {
 
 // Encode renders the link as freeturn://base64url(json), omitting empty/default fields.
 func (l ShareLink) Encode() (string, error) {
+	source := Server{Provider: l.Provider, VKLinks: []string{l.VKLink}}
+	if err := source.ValidateRelaySource(); err != nil {
+		return "", err
+	}
+	l.Provider = source.RelayProvider()
 	p := linkPayload{
 		Bond: l.Bond,
 		V:    linkVersion, Provider: l.Provider, Peer: l.Peer,
@@ -181,6 +191,7 @@ func (l ShareLink) Encode() (string, error) {
 func (l ShareLink) ApplyTo(s Server) Server {
 	s.Bond = l.Bond
 	s.ObfTimingMs = l.ObfTimingMs
+	s = s.SelectRelaySource(l.Provider)
 	s.Provider = l.Provider
 	s.Peer = l.Peer
 	if l.Transport != "" {

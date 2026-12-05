@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreeTurn · VK Workspace — варианты интерфейса</title>
+<style>
+:root{color-scheme:dark;--bg:#0e0f14;--card:#1b1c24;--line:#30313d;--text:#f0f0f6;--muted:#92939f;--accent:#c7cde4;--green:#b9e3ca}
+*{box-sizing:border-box}body{margin:0;background:#121319;color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #a9c6ff;outline-offset:3px}button{color:inherit}p{margin:0;color:var(--muted)}h1,h2,h3{margin:0}header.lab{max-width:1220px;margin:auto;padding:24px 24px 18px}.eyebrow{font-size:10px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase}h1{font-size:24px;letter-spacing:-.6px;margin:6px 0}.intro{font-size:13px;max-width:850px}.variants{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}.variant{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 15px;text-align:left}.variant strong{font-size:13px;display:block;margin-bottom:3px}.variant span{font-size:12px;color:var(--muted)}.variant[aria-pressed=true]{border-color:#a6b5d7;background:#252a38}.rec{color:var(--green)!important;font-size:10px!important;margin-left:6px}.lab-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}.lab-controls label{font-size:12px;color:var(--muted);margin-left:auto}.lab-controls input{accent-color:#c7cde4}.chip{padding:7px 12px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--muted);font-size:12px}.chip.active{background:#d2d5e1;color:#20212a;border-color:#d2d5e1}.frame{max-width:1172px;margin:0 auto 18px;border:1px solid var(--line);border-radius:20px;background:var(--bg);display:flex;min-height:685px;overflow:hidden}.rail{width:76px;margin:8px;flex-shrink:0;border:1px solid var(--line);border-radius:21px;background:#191a22;display:flex;align-items:center;flex-direction:column;padding:17px 0;gap:12px}.logo{font-size:32px;font-style:italic;font-weight:800;line-height:1;margin-bottom:20px;color:#d2d5e1}.nav{border:0;border-radius:16px;background:none;color:var(--muted);width:48px;height:48px;font-size:20px}.nav.active{background:#d2d5e1;color:#20212a}.nav.bottom{margin-top:auto}.screen{min-width:0;flex:1;padding:26px 30px}.page-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px}.page-head h2{font-size:20px;letter-spacing:-.4px}.page-head p{font-size:11px;margin-top:3px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;border:1px solid var(--line);border-radius:9px;background:#222530;color:var(--text);padding:7px 13px;font-size:12px;white-space:nowrap}.btn:hover:not(:disabled){background:#303543}.btn.primary{background:var(--accent);border-color:var(--accent);color:#181923}.btn.quiet{background:transparent;color:var(--muted)}.btn.danger{background:transparent;color:#dba7a5;border-color:#493639}.btn.small{min-height:30px;font-size:11px;padding:5px 10px}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.muted{color:var(--muted);font-size:12px}.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:30px;background:#222530;border:1px solid var(--line);font-size:10px;color:var(--accent);white-space:nowrap}.badge.guest{background:#1c2924;color:var(--green);border-color:#35483d}.badge.account{background:#292719;color:#dacb95;border-color:#494333}.dot{width:6px;height:6px;border-radius:50%;background:#83b997;display:inline-block}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}.card h3{font-size:13px;font-weight:600}.card-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);margin-bottom:7px}.tip{display:inline-grid;place-items:center;width:18px;height:18px;border:1px solid #444753;border-radius:50%;font-size:11px;cursor:help;position:relative;background:transparent;color:var(--muted)}.tip>span{display:none;position:absolute;z-index:5;top:24px;left:-110px;width:250px;padding:10px 12px;border:1px solid #444753;border-radius:9px;background:#292d3a;color:var(--text);font-size:11px;line-height:1.5;text-align:left;white-space:normal;box-shadow:0 10px 35px #0005}.tip:hover>span,.tip:focus>span{display:block}.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}.input,textarea,select{width:100%;border:1px solid var(--line);background:#171820;color:var(--text);border-radius:8px;padding:10px 11px;font-size:12px}.input[readonly]{color:#a7a9b5}textarea{resize:vertical;min-height:84px;font:12px/1.6 ui-monospace,monospace}.help{font-size:11px;margin-top:7px;line-height:1.6}.notice{padding:11px 13px;border-radius:9px;background:#222632;border:1px solid #363d50;color:#b9c4df;font-size:12px;line-height:1.6;margin-top:12px}.notice.good{background:#1b2922;border-color:#344b3b;color:var(--green)}.notice.error{background:#2d1c22;border-color:#674044;color:#ffb4af}.segments{display:inline-flex;gap:4px;border:1px solid var(--line);background:#12141b;padding:4px;border-radius:11px;max-width:100%;margin-bottom:12px}.segments button{border:0;background:none;color:var(--muted);padding:8px 14px;border-radius:7px;font-size:12px;white-space:nowrap}.segments button[aria-pressed=true]{background:#d2d5e1;color:#20212a}.source-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.source-card{border:1px solid var(--line);border-radius:11px;padding:14px;background:#15171e;text-align:left}.source-card[aria-pressed=true]{border-color:#a6b5d7;background:#252a38}.source-card strong{display:block;font-size:13px;margin:6px 0}.source-card p{font-size:11px}.source-icon{font-size:11px;font-weight:750;color:#c7cde4;display:inline-grid;place-items:center;border-radius:8px;background:#303442;width:30px;height:30px}.source-icon.ws{background:#273c35;color:#c3dfcf}.auto-header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:13px}.auto-header p{font-size:11px}.example-buttons{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}.text-btn{border:0;padding:2px 0;background:none;color:#b9c4df;font-size:11px;text-decoration:underline;text-underline-offset:3px}.text-btn.danger{color:#d8a4a2}.profile-footer{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:16px}.fold{border:1px solid var(--line);border-radius:11px;margin:10px 0;padding:12px 14px;font-size:12px}.fold summary{cursor:pointer}.fold summary span{color:var(--muted);font-size:11px;margin-left:9px}.fold p{margin-top:10px;font-size:12px}.stream-row{display:flex;align-items:center;gap:18px;margin-top:12px}.stream-row input{flex:1;accent-color:#c7cde4}.home{max-width:630px;margin:0 auto;text-align:center;padding-top:5px}.route{margin:0 auto 24px}.power{margin:auto;display:grid;place-items:center;width:128px;height:128px;border:1px solid #424550;border-radius:42px;background:#22242b;color:#e2e3eb;font-size:48px}.power.connected{background:#284033;color:#d2f4df;border-color:#6eae88}.power:disabled{opacity:.45}.power-label{margin-top:12px;font-size:12px;color:var(--muted)}.home-auth{max-width:440px;margin:25px auto 0;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:#171820;display:flex;align-items:center;gap:12px;text-align:left}.home-auth .copy{flex:1;min-width:0}.home-auth strong{font-size:13px}.home-auth p{font-size:11px;margin-top:3px}.home-title{font-size:19px;margin:22px 0 4px;font-weight:600}.home-sub{font-size:12px}.source-hint{margin:18px auto 0;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:11px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:left;margin:28px 0 20px}.stat{padding:15px 18px;background:#20212a;border:1px solid var(--line);border-radius:15px}.stat small{font-size:11px;color:var(--muted)}.stat b{display:block;margin-top:8px;font-size:20px;font-weight:600}.stat p{font-size:10px;margin-top:3px}.picker{width:min(440px,100%);margin:0 auto;display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;background:#20212a}.picker .copy{flex:1}.picker strong{font-size:12px;font-weight:500}.picker p{font-size:10px;margin-top:3px}.mini-source{display:flex;gap:7px;justify-content:center;margin-top:15px}.account-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.avatar{width:52px;height:52px;border-radius:17px;background:#303442;color:#c7cde4;display:grid;place-items:center;font-size:19px;flex-shrink:0}.account-name{flex:1;min-width:150px}.account-name h3{font-size:15px}.account-name p{font-size:12px;margin-top:3px}.account-name small{font-size:11px;color:var(--muted)}.account-actions{display:flex;align-items:flex-end;flex-direction:column;gap:8px}.account-note{border-top:1px solid var(--line);padding-top:13px;margin-top:16px;font-size:11px}.setting{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-top:1px solid var(--line);font-size:12px}.setting:first-child{border-top:0}.switch{width:32px;height:18px;border-radius:18px;background:#626b88;padding:3px}.switch:after{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#e4e7ef;margin-left:auto}.import{max-width:700px;margin:0 auto}.import-summary{display:flex;align-items:center;gap:12px}.import-summary .copy{flex:1}.import-summary strong{font-size:14px}.import-summary p{font-size:12px;margin-top:4px}.foot{max-width:1172px;padding:0 24px 24px;margin:auto;font-size:12px;color:var(--muted)}.foot strong{color:var(--accent)}.toast{max-width:1172px;margin:0 auto 14px;padding:12px 16px;border:1px solid #344b3b;background:#1b2922;border-radius:10px;color:var(--green);font-size:12px}.toast[hidden]{display:none}.overlay{position:fixed;inset:0;z-index:10;background:#000a;display:grid;place-items:center;padding:20px}.overlay[hidden]{display:none}.dialog{width:min(470px,100%);background:var(--card);border:1px solid #444753;border-radius:18px;padding:24px;box-shadow:0 20px 70px #0008}.dialog h3{font-size:18px;margin-bottom:10px}.dialog p{font-size:13px}.dialog .actions{justify-content:flex-end;margin-top:23px}.dialog textarea{margin-top:15px}.dialog .help{margin-top:12px}.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:11px;color:var(--muted)}.legend span:before{content:"•";color:#83b997;margin-right:5px}
+@media(max-width:850px){.variants{grid-template-columns:1fr}.variant{padding:10px 13px}.variant strong{display:inline;margin-right:8px}.frame{margin:0 16px 18px}.screen{padding:22px}.fields{grid-template-columns:1fr}.profile-footer{flex-wrap:wrap}.account-actions{align-items:flex-start}.lab-controls label{margin-left:0}.source-grid{gap:8px}}
+@media(max-width:540px){header.lab{padding:18px 16px}.rail{width:48px;margin:5px;border-radius:16px}.nav{width:36px;height:40px}.screen{padding:18px 12px}.source-grid{grid-template-columns:1fr}.segments{display:flex}.segments button{flex:1;padding:8px}.source-hint{flex-wrap:wrap}.stat{padding:12px 9px}.stat b{font-size:17px}.stats{gap:6px}.home-auth{flex-wrap:wrap}.home-auth>.btn{margin-left:42px}.page-head{align-items:flex-start;flex-wrap:wrap}.account-actions{margin-left:66px}.fold summary span{display:block;margin-left:0}.source-card p{font-size:12px}.auto-header{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header class="lab">
+  <div class="eyebrow">Дизайн до реализации · ядро 5.1.0</div>
+  <h1>VK Calls или VK Workspace</h1>
+  <p class="intro">Один профиль — один активный источник TURN. Для Workspace нужна гостевая ссылка, но не аккаунт VK. Все действия ниже — демонстрация, без сети, VPN и сохранения cookies.</p>
+  <div class="variants" id="variants"></div>
+  <div class="lab-controls">
+    <button class="chip" data-page="home">Главная</button><button class="chip" data-page="profile">Профиль</button><button class="chip" data-page="import">Импорт</button><button class="chip" data-page="settings">Настройки</button>
+    <label><input id="signed" type="checkbox"> Есть сохранённый аккаунт VK</label>
+  </div>
+</header>
+<div class="frame">
+  <aside class="rail" aria-label="Навигация макета">
+    <div class="logo">F</div><button class="nav" data-page="home" aria-label="Подключение">⏻</button><button class="nav" data-page="profile" aria-label="Профиль">▤</button><button class="nav" data-page="import" aria-label="Импорт">＋</button><button class="nav bottom" data-page="settings" aria-label="Настройки">⚙</button>
+  </aside>
+  <main class="screen" id="screen"></main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="foot" id="foot"></div>
+<div class="overlay" id="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title" id="dialog"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const samples={vk:'https://vk.ru/call/join/DemoVkInvite',workspace:'https://calls.myteam.mail.ru/join/DemoWorkspaceInvite'};
+const names={vk:'VK Calls',workspace:'VK Workspace'};
+const concepts=[
+  ['A · Переключатель в профиле','Ближе к Android. Привычно, явно, без лишних карточек.'],
+  ['B · Определение по ссылке','Одно поле для двух типов. Меньше действий, больше автоматики.'],
+  ['C · Карточки источников','Сразу объясняет разницу. Удобнее для первого знакомства.']
+];
+let variant=0,page='profile',source='workspace',signed=false,connected=false,links={...samples},autoRaw=samples.workspace,error='',noticeTimer,modal='',opener=null;
+function esc(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function tip(text){return `<button class="tip" type="button" aria-label="${esc(text)}">i<span role="tooltip">${esc(text)}</span></button>`}
+function badge(kind=source){return `<span class="badge ${kind==='workspace'?'guest':'account'}">${kind==='workspace'?'Без аккаунта VK':'Нужен аккаунт VK'}</span>`}
+function icon(kind=source){return `<span class="source-icon ${kind==='workspace'?'ws':''}">${kind==='workspace'?'WS':'VK'}</span>`}
+function showNotice(text){clearTimeout(noticeTimer);$('toast').textContent=text;$('toast').hidden=false;noticeTimer=setTimeout(()=>$('toast').hidden=true,5000)}
+function classify(raw){
+  const rows=raw.split('\n').map(s=>s.trim()).filter(Boolean),kinds=new Set();
+  for(const row of rows){
+    let u;try{u=new URL(row)}catch{return {error:'Нужна полная ссылка HTTPS на звонок.'}}
+    if(u.protocol!=='https:'||u.username||u.password||u.port)return {error:'Используйте HTTPS-ссылку без логина, пароля и нестандартного порта.'};
+    if(u.hostname==='calls.myteam.mail.ru'&&/^\/join\/[A-Za-z0-9_-]+$/.test(u.pathname))kinds.add('workspace');
+    else if(['vk.ru','vk.com'].includes(u.hostname)&&/^\/call\/(?:join\/)?[A-Za-z0-9_-]+\/?$/.test(u.pathname))kinds.add('vk');
+    else return {error:'Ссылка не распознана. Для Workspace нужен адрес calls.myteam.mail.ru/join/…'};
+  }
+  if(kinds.size>1)return {error:'Не смешивайте VK Calls и Workspace в одном наборе. Разделите ссылки по источникам или профилям.'};
+  return {kind:[...kinds][0],count:rows.length};
+}
+function currentValidation(){const parsed=classify(variant===1?autoRaw:links[source]);if(!parsed.error&&parsed.kind&&parsed.kind!==source)return {error:`Здесь выбрано ${names[source]}. Переключите источник или используйте распознавание в варианте B.`};return parsed}
+function choose(kind){
+  if(connected){showNotice('Демо: сначала отключите VPN, затем меняйте источник.');return}
+  source=kind;autoRaw=links[source];error='';render();
+}
+function switcher(){
+  if(variant===0)return `<div class="segments" role="group" aria-label="Источник TURN">${['vk','workspace'].map(k=>`<button data-source="${k}" aria-pressed="${source===k}" ${connected?'disabled':''}>${names[k]}</button>`).join('')}</div>`;
+  if(variant===1)return `<div class="auto-header"><div><h3>Источник определяется по ссылке</h3><p>VK Calls → аккаунт VK · Workspace → гостевой вход</p></div><span class="badge">${names[source]}</span></div>`;
+  return `<div class="source-grid" role="group" aria-label="Источник TURN">${['vk','workspace'].map(k=>`<button class="source-card" data-source="${k}" aria-pressed="${source===k}" ${connected?'disabled':''}>${icon(k)}<strong>${names[k]}</strong><p>${k==='workspace'?'Гостевая ссылка, без аккаунта VK':'Ссылка на звонок и ваш аккаунт VK'}</p></button>`).join('')}</div>`;
+}
+function sourceField(){
+  return `<label class="label" for="links">${variant===1?'Ссылки на звонки':source==='workspace'?'Гостевые ссылки VK Workspace':'Ссылки на звонки VK Calls'} ${tip('По одной ссылке в строке. Один активный набор должен содержать ссылки только одного источника. Переключение не удаляет другой набор.')}</label>
+    <textarea id="links" spellcheck="false" autocomplete="off" ${connected?'disabled':''}>${esc(variant===1?autoRaw:links[source])}</textarea>
+    <div class="help">${source==='workspace'?'Формат: https://calls.myteam.mail.ru/join/…':'Формат: https://vk.ru/call/join/…'}</div>
+    <div class="example-buttons"><button class="text-btn" data-example="workspace">Пример Workspace</button><button class="text-btn" data-example="vk">Пример VK Calls</button><button class="text-btn" data-example="mixed">Смешанный набор</button><button class="text-btn" data-example="empty">Очистить поле</button></div>
+    <div id="validation" aria-live="polite"></div>`;
+}
+function sourceNote(){
+  if(source==='workspace')return `<div class="notice good">Гостевой вход по ссылке. Вход в VK и cookies не нужны. Сохранённый аккаунт VK не удаляется.</div>`;
+  return `<div class="notice ${signed?'good':''}">${signed?'Аккаунт VK подключён. Можно использовать ссылки VK Calls.':'Для VK Calls нужен вход в аккаунт VK.'}${signed?'':' <button class="btn small" data-action="login">Войти в VK</button>'}</div>`;
+}
+function home(){
+  const valid=currentValidation(),empty=!valid.count&&!valid.error;
+  return `<div class="page-head"><div><h2>FreeTurn</h2><p>Личное соединение</p></div><button class="btn quiet" data-page="import" aria-label="Добавить профиль">＋</button></div>
+  <div class="home"><span class="badge route">♧ VPN · маршруты профиля</span>
+    <button class="power ${connected?'connected':''}" data-action="connect" aria-label="${connected?'Отключить':'Подключить'}">⏻</button><p class="power-label">${connected?'Отключить':'Подключить'}</p>
+    ${!connected&&source==='vk'&&!signed?`<div class="home-auth">${icon('vk')}<div class="copy"><strong>Войдите в VK</strong><p>Для выбранного источника VK Calls нужен аккаунт.</p></div><button class="btn" data-action="login">Войти в VK</button></div>`:''}
+    ${!connected&&(empty||valid.error)?`<div class="home-auth">${icon()}<div class="copy"><strong>${valid.error?'Проверьте ссылку':'Добавьте ссылку на звонок'}</strong><p>${valid.error||'Для подключения нужен активный звонок.'}</p></div><button class="btn" data-page="profile">Настроить</button></div>`:''}
+    ${variant===2?`<div class="mini-source"><button class="chip ${source==='vk'?'active':''}" data-source="vk">VK Calls</button><button class="chip ${source==='workspace'?'active':''}" data-source="workspace">Workspace · без аккаунта</button></div>`:''}
+    <h3 class="home-title">${connected?'Подключено · демо':'Отключено'}</h3><p class="home-sub">${connected?'Только демонстрация состояния. Реального VPN нет.':'Нажмите, чтобы подключиться к выбранному серверу'}</p>
+    ${source==='workspace'?'<div class="source-hint">Гостевой вход через VK Workspace · без аккаунта VK</div>':''}
+    <div class="stats"><div class="stat"><small>↓ Получено</small><b>0 Б/с</b><p>Всего: 0 Б</p></div><div class="stat"><small>↑ Отправлено</small><b>0 Б/с</b><p>Всего: 0 Б</p></div><div class="stat"><small>▤ Потоки</small><b>${connected?'12 / 12':'—'}</b><p>Пинг: —</p></div></div>
+    <div class="picker">${icon()}<div class="copy"><strong>Личный сервер · демо</strong><p>${variant===1?'Определён по ссылке: ':''}${names[source]}${source==='workspace'?' · гостевой вход':''}</p></div><button class="btn quiet small" data-page="profile" aria-label="Настроить профиль">⚙</button></div>
+    ${variant===0?`<div class="source-hint"><button class="text-btn" data-page="profile">Изменить источник в профиле</button></div>`:''}
+  </div>`;
+}
+function profile(){
+  return `<div class="page-head"><div><h2>Личный сервер · демо</h2><p>Профиль подключения · VPN одной кнопкой</p></div><div class="actions"><span class="badge">${connected?'Подключено · демо':'Отключено'}</span><button class="btn primary" data-action="save" ${connected?'disabled':''}>Сохранить</button></div></div>
+    <div class="card"><div class="fields"><div><label class="label" for="name">Имя профиля</label><input class="input" id="name" readonly value="Личный сервер · демо"></div><div><label class="label" for="peer">Адрес сервера</label><input class="input" id="peer" readonly value="vpn.example.invalid:56000"></div></div></div>
+    <div class="card"><div class="card-top"><h3>Источник TURN ${tip('Источник реле не меняет ваш VPS, WireGuard-ключи и правила маршрутизации. Это не выбор между VPN и режимом реле.')}</h3>${badge()}</div>
+      ${switcher()}${sourceField()}${sourceNote()}
+      <p class="help">Для VK Calls и Workspace сохраняются отдельные наборы ссылок. Смена источника не пересоздаёт профиль.</p>
+    </div>
+    <div class="card"><h3>Производительность</h3><div class="stream-row"><label for="streams" class="muted">Потоков на ссылку</label><input type="range" id="streams" min="1" max="32" value="12"><span class="badge" id="streams-value">12</span></div><p class="help" id="stream-total"></p></div>
+    <details class="fold"><summary>Дополнительные параметры <span>Маскировка, транспорт, DNS</span></summary><p>Эти настройки не меняются при выборе источника.</p></details>
+    <details class="fold"><summary>Списки маршрутизации VPN <span>Локальная сеть — напрямую</span></summary><p>Маршрутизация остаётся настройкой текущего профиля.</p></details>`;
+}
+function settings(){
+  return `<div class="page-head"><div><h2>Настройки</h2><p>Приложение и аккаунт</p></div></div>
+    <div class="card"><div class="account-row"><div class="avatar">${signed?'АП':'♙'}</div><div class="account-name"><h3>${signed?'Алексей Петров · демо':'Аккаунт VK'}</h3><p>${signed?'@alexey.example':'Вход не выполнен'}</p><small>${signed?'● Аккаунт подключён':'Только для источника VK Calls'}</small></div>
+    <div class="account-actions"><div class="actions"><button class="btn" data-action="login">${signed?'Войти заново':'Войти в VK'}</button>${signed?'<button class="btn danger" data-action="logout">Выйти из VK</button>':''}</div><div class="actions"><button class="text-btn" data-action="cookies">Ввести cookies вручную</button>${tip('Вход и cookies нужны только для VK Calls. Для Workspace используется гостевая сессия; аккаунт VK не требуется.')}</div></div></div>
+    <p class="account-note">Аккаунт используется только для VK Calls. Сессия хранится на этом устройстве. VK Workspace работает без него.</p></div>
+    <div class="card"><div class="card-top"><h3>Выбранный профиль</h3><span class="badge">${names[source]}</span></div><p class="muted">${source==='workspace'?'Для текущего профиля вход в VK необязателен. Выход из аккаунта не должен прерывать Workspace-подключение.':'Текущий профиль использует VK Calls. Выход из аккаунта останавливает это подключение.'}</p><button class="text-btn" style="margin-top:10px" data-page="profile">Настроить источник в профиле →</button></div>
+    <div class="card"><div class="setting"><span>Язык интерфейса</span><span class="muted">Русский⌄</span></div><div class="setting"><span>Тема оформления</span><span class="muted">Тёмная</span></div><div class="setting"><span>Сворачивать в трей</span><span class="switch"></span></div></div>`;
+}
+function importPage(){
+  return `<div class="page-head"><div><h2>Добавить профиль</h2><p>Импорт freeturn:// или настройка вручную</p></div></div><div class="import">
+    <div class="card"><label class="label" for="import-link">Ссылка профиля freeturn:// ${tip('В реальном приложении тип источника берётся из профиля и проверяется по ссылкам на звонки. Здесь импорт заменён демонстрационными кнопками.')}</label><input class="input" id="import-link" readonly placeholder="freeturn://…" value=""><div class="example-buttons"><button class="text-btn" data-import="workspace">Профиль с Workspace</button><button class="text-btn" data-import="vk">Профиль с VK Calls</button></div></div>
+    <div class="card"><div class="import-summary">${icon()}<div class="copy"><strong>Личный сервер · демо</strong><p>vpn.example.invalid:56000</p></div>${badge()}</div></div>
+    <div class="card"><div class="card-top"><h3>Ссылка на звонок</h3><span class="badge">${names[source]}</span></div><p class="muted">${source==='workspace'?'Гостевая ссылка включена в профиль. Входить в VK не потребуется.':'Ссылка VK Calls включена в профиль. Для подключения нужен ваш аккаунт VK.'}</p><input class="input" style="margin-top:12px" readonly value="${esc(samples[source])}"><p class="help">Если ссылка не включена владельцем, здесь будет поле для вашей ссылки нужного типа.</p></div>
+    <div class="notice">Импорт не заменяет сохранённый аккаунт VK и не меняет существующие профили.</div><div class="profile-footer"><button class="btn" data-page="profile">Редактировать</button><button class="btn primary" data-action="import-save">Добавить профиль</button></div></div>`;
+}
+function refreshValidation(){
+  const node=$('validation');if(!node)return;
+  const result=currentValidation();error=result.error||'';
+  node.innerHTML=error?`<div class="notice error" role="alert">${esc(error)}</div>`:!result.count?'<div class="notice">Добавьте хотя бы одну активную ссылку. Вход в аккаунт сам по себе не заменяет ссылку.</div>':'';
+  const save=document.querySelector('[data-action="save"]');if(save)save.disabled=connected||!!error||!result.count;
+  const total=$('stream-total');if(total){const n=Number($('streams')?.value||12);total.textContent=error?'Расчёт недоступен: проверьте набор ссылок.':`Всего потоков: ${n} × ${result.count||0} = ${n*(result.count||0)}. Больше потоков не гарантирует больше скорости.`}
+}
+function render(){
+  $('variants').innerHTML=concepts.map((v,i)=>`<button class="variant" data-variant="${i}" aria-pressed="${i===variant}"><strong>${v[0]}${i===0?'<span class="rec">РЕКОМЕНДУЮ</span>':''}</strong><span>${v[1]}</span></button>`).join('');
+  document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+  $('signed').checked=signed;
+  $('screen').innerHTML=page==='home'?home():page==='settings'?settings():page==='import'?importPage():profile();
+  $('foot').innerHTML=`<strong>${concepts[variant][0]}.</strong> ${variant===0?'Ближе всего к Android: явный выбор, ссылки двух типов сохраняются отдельно.':variant===1?'Тип определяется при вставке. При ошибке не переключаем режим молча и не очищаем старые ссылки.':'Две карточки объясняют требования до ввода ссылки; занимают больше места.'}<div class="legend"><span>Workspace — без cookies VK, но нужна действующая гостевая ссылка</span><span>Нет обещания обхода captcha или работы в любой сети</span><span>Мокап не обновляет ядро и не подключается к VK/VPS</span></div>`;
+  refreshValidation();
+}
+function openDialog(kind){
+  modal=kind;opener=document.activeElement;
+  let html='';
+  if(kind==='login')html=`<h3 id="modal-title">${signed?'Повторный вход в VK':'Вход в VK'}</h3><p>В рабочем приложении откроется отдельное окно VK. Workspace не требует этого действия. При отмене прежняя привязка сохранится.</p><div class="actions"><button class="btn" data-modal="cancel">Отмена</button><button class="btn primary" data-modal="login">Демо: войти</button></div>`;
+  if(kind==='cookies')html=`<h3 id="modal-title">Ввести cookies вручную</h3><p>Альтернативный вход только для VK Calls. Cookies Workspace не нужны. Не вводите реальные секреты в мокап.</p><textarea id="demo-cookies" placeholder="Только синтетические данные" autocomplete="off" spellcheck="false"></textarea><p class="help">В приложении будет проверка перед сохранением. Здесь проверка и сохранение отключены.</p><div class="actions"><button class="btn" data-modal="cancel">Отмена</button><button class="btn primary" data-modal="login">Демо: подтвердить</button></div>`;
+  if(kind==='logout')html=`<h3 id="modal-title">Выйти из VK?</h3><p>${connected&&source==='vk'?'Текущее подключение VK Calls будет остановлено.':connected?'Подключение Workspace останется активным: оно не использует аккаунт VK.':'Локальная привязка будет удалена; ссылки и профиль сохранятся.'}</p><div class="actions"><button class="btn" data-modal="cancel">Отмена</button><button class="btn danger" data-modal="logout">Выйти из VK</button></div>`;
+  $('dialog').innerHTML=html;$('overlay').hidden=false;$('dialog').querySelector('button').focus();
+}
+function closeDialog(){modal='';$('dialog').innerHTML='';$('overlay').hidden=true;if(opener?.isConnected)opener.focus()}
+document.addEventListener('click',event=>{
+  const b=event.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.page){page=b.dataset.page;render()}
+  if(b.dataset.variant!==undefined){variant=Number(b.dataset.variant);autoRaw=links[source];error='';render()}
+  if(b.dataset.source)choose(b.dataset.source);
+  if(b.dataset.import){choose(b.dataset.import);showNotice('Загружен синтетический профиль. Реального импорта нет.')}
+  if(b.dataset.example){
+    if(connected){showNotice('Сначала отключите демо-подключение.');return}
+    const example=b.dataset.example;
+    if(example==='mixed'){const value=samples.vk+'\n'+samples.workspace;if(variant===1)autoRaw=value;else links[source]=value}
+    else if(example==='empty'){if(variant===1)autoRaw='';else links[source]=''}
+    else {source=example;links[source]=samples[source];autoRaw=links[source]}
+    render();
+  }
+  if(b.dataset.modal){
+    const action=b.dataset.modal;
+    if(action==='login'){signed=true;showNotice('Демо: аккаунт VK подключён. Реального входа не было.')}
+    if(action==='logout'){signed=false;if(source==='vk')connected=false;showNotice(source==='workspace'?'Демо: аккаунт удалён, Workspace не затронут.':'Демо: выход из VK.')}
+    closeDialog();render();return;
+  }
+  const action=b.dataset.action;
+  if(['login','cookies','logout'].includes(action))openDialog(action);
+  if(action==='save'){const result=currentValidation();if(result.error||!result.count){refreshValidation();return}showNotice('Демо: выбран '+names[source]+'. Второй набор ссылок сохранён в памяти мокапа.');page='home';render()}
+  if(action==='import-save'){page='home';showNotice('Демо: профиль '+names[source]+' добавлен. Авторизация не изменена.');render()}
+  if(action==='connect'){
+    if(connected){connected=false;render();return}
+    const result=currentValidation();
+    if(result.error||!result.count){page='profile';render();showNotice('Сначала добавьте корректные ссылки.');return}
+    if(source==='vk'&&!signed){openDialog('login');return}
+    connected=true;render();showNotice('Только демонстрация: состояние «Подключено», без запуска VPN.');
+  }
+});
+document.addEventListener('input',event=>{
+  if(event.target.id==='links'){
+    const value=event.target.value;
+    if(variant===1){
+      autoRaw=value;const parsed=classify(value);
+      if(parsed.kind&&!parsed.error){links[parsed.kind]=value;if(parsed.kind!==source){source=parsed.kind;const start=event.target.selectionStart;render();const area=$('links');area.focus();area.setSelectionRange(start,start);return}}
+    }else links[source]=value;
+    refreshValidation();
+  }
+  if(event.target.id==='streams'){$('streams-value').textContent=event.target.value;refreshValidation()}
+});
+$('signed').onchange=event=>{signed=event.target.checked;if(!signed&&source==='vk')connected=false;render()};
+$('overlay').onclick=event=>{if(event.target===$('overlay'))closeDialog()};
+document.addEventListener('keydown',event=>{
+  if(!modal)return;
+  if(event.key==='Escape'){event.preventDefault();closeDialog()}
+  if(event.key==='Tab'){
+    const items=[...$('dialog').querySelectorAll('button,textarea')],first=items[0],last=items.at(-1);
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  }
+});
+render();
+</script>
+</body>
+</html>

@@ -56,6 +56,13 @@
   padding: 12px 14px; border-radius: 13px;
   border: 1px solid var(--border); background: var(--bg-input); color: var(--text);
 }
+.relay-source-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 14px; }
+.relay-source-choice > button { border: 1px solid var(--border); border-radius: 9px; background: var(--bg-input); color: var(--text-dim); padding: 8px 13px; font: inherit; font-size: 12px; cursor: pointer; }
+.relay-source-choice > button[aria-pressed='true'] { background: var(--nav-active); color: var(--nav-active-text); border-color: var(--nav-active-border); }
+.relay-source-choice > button:disabled { opacity: .5; cursor: not-allowed; }
+.relay-source-caption { margin-left: 8px; color: var(--text-dim); font-size: 11px; }
+.relay-source-caption.guest { color: var(--connected-text); }
+.connection-center .workspace-connection-hint { margin-top: 12px; color: var(--text-dim); font-size: 11px; }
 .vk-auth-banner > svg { flex-shrink: 0; color: var(--accent); }
 .vk-auth-mark { flex-shrink: 0; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--accent-dim); color: var(--accent); font-size: 12px; font-weight: 750; letter-spacing: -1px; }
 .vk-auth-banner > div { flex: 1; min-width: 0; }

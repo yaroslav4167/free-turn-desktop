@@ -4,10 +4,12 @@ import {tr} from '../language'
 import FieldLabel from './FieldLabel'
 import InfoTip from './InfoTip'
 import StreamControls from './StreamControls'
+import {relayProvider, selectRelaySource, relayLinkError} from '../relaySource'
+import RelaySourceChoice from './RelaySourceChoice'
 
-interface Props { value: backend.Server; onChange: (s: backend.Server) => void }
+interface Props { value: backend.Server; onChange: (s: backend.Server) => void; sourceLocked?: boolean }
 
-export default function ServerForm({value: s, onChange}: Props) {
+export default function ServerForm({value: s, onChange, sourceLocked = false}: Props) {
   const prefix = useId()
   const id = (field: string) => `${prefix}-${field}`
   const advanced = useRef<HTMLDetailsElement>(null)
@@ -17,6 +19,8 @@ export default function ServerForm({value: s, onChange}: Props) {
   const patch = (p: Partial<backend.Server>) => onChange({...s, ...p} as backend.Server)
   const patchKcp = (p: Partial<backend.KCPProfile>) => patch({kcp: {...s.kcp, ...p} as backend.KCPProfile})
   const needsKey = !!s.obfProfile && s.obfProfile !== 'none' && !/^[0-9a-f]{64}$/i.test(s.obfKey || '')
+  const source = relayProvider(s)
+  const sourceError = relayLinkError(s)
 
   return <div className="profile-settings">
     <section className="field-group settings-section">
@@ -31,12 +35,18 @@ export default function ServerForm({value: s, onChange}: Props) {
           <input id={id('peer')} type="text" value={s.peer} onChange={e => patch({peer:e.target.value})} placeholder="vpn.example.com:56952" />
         </div>
       </div>
-      <div className="field">
-        <FieldLabel htmlFor={id('links')} label={tr('Ссылки на звонки VK Calls', 'VK Calls links')} hint={tr('В VK Звонках создайте звонок и скопируйте ссылку-приглашение. Не завершайте звонок. Вставьте по одной ссылке в строке. Каждая ссылка получает заданное ниже число потоков; пустые строки не учитываются. Не публикуйте ссылки в открытых журналах.', 'Create a call in VK Calls and copy its invitation link. Do not end the call. Paste one link per line. Each link receives the stream count configured below; blank lines do not count. Do not publish links in public logs.')} />
-        <textarea id={id('links')} value={(s.vkLinks ?? []).join('\n')}
-          onChange={(e) => patch({vkLinks: e.target.value.split('\n')})} placeholder="https://vk.ru/call/join/..." />
-      </div>
     </section>
+    {source !== 'direct' && <section className="field-group settings-section relay-source-section">
+      <h3>{tr('Источник TURN', 'TURN source')} <InfoTip label={tr('Об источнике TURN', 'About the TURN source')}>{tr('VK Calls требует аккаунт VK. Workspace использует гостевую ссылку без входа в VK. VPN-ключи и маршруты при переключении не меняются.', 'VK Calls requires a VK account. Workspace uses a guest link without VK sign-in. Switching does not change VPN keys or routes.')}</InfoTip></h3>
+      <RelaySourceChoice source={source} disabled={sourceLocked} onChange={kind => onChange(selectRelaySource(s, kind))} />
+      <div className="field">
+        <FieldLabel htmlFor={id('links')} label={source === 'workspace' ? tr('Гостевые ссылки VK Workspace', 'VK Workspace guest links') : tr('Ссылки на звонки VK Calls', 'VK Calls links')} hint={source === 'workspace' ? tr('Создайте гостевую ссылку на звонок Workspace: calls.myteam.mail.ru/join/… Вставьте по одной в строке. Аккаунт VK и cookies не нужны. Не публикуйте ссылки.', 'Create a Workspace guest call link: calls.myteam.mail.ru/join/… Paste one per line. A VK account and cookies are not needed. Do not publish the links.') : tr('В VK Звонках создайте звонок и скопируйте ссылку-приглашение. Не завершайте звонок. Вставьте по одной ссылке в строке. Каждая ссылка получает заданное ниже число потоков; пустые строки не учитываются. Не публикуйте ссылки в открытых журналах.', 'Create a call in VK Calls and copy its invitation link. Do not end the call. Paste one link per line. Each link receives the stream count configured below; blank lines do not count. Do not publish links in public logs.')} />
+        <textarea id={id('links')} value={(s.vkLinks ?? []).join('\n')}
+          disabled={sourceLocked} onChange={(e) => patch({vkLinks: e.target.value.split('\n')})} placeholder={source === 'workspace' ? 'https://calls.myteam.mail.ru/join/...' : 'https://vk.ru/call/join/...'} />
+      </div>
+      {sourceError && <p className="notice error" role="alert">{sourceError}</p>}
+      <p className="settings-note">{sourceLocked ? tr('Отключите профиль, чтобы изменить источник и ссылки.', 'Disconnect this profile before changing its source or links.') : tr('Наборы ссылок VK Calls и Workspace хранятся отдельно и восстанавливаются при переключении.', 'VK Calls and Workspace link sets are stored separately and restored when switching.')}</p>
+    </section>}
 
     <section className="field-group settings-section">
       <h3>{tr('Производительность', 'Performance')}</h3>

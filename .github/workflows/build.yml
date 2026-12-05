@@ -12,6 +12,27 @@ on:
 permissions:
   contents: read
 jobs:
+  workspace-core-check:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/core-5.1-workspace'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6.4.0
+        with:
+          go-version-file: go.mod
+      - name: Normalize sources for offline development
+        run: |
+          go mod tidy
+          git diff --name-only --diff-filter=AM origin/main HEAD -- '*.go' | xargs -r gofmt -w
+          git diff --name-only --diff-filter=M -z -- '*.go' go.mod go.sum > "$RUNNER_TEMP/normalized-files"
+          tar --null -T "$RUNNER_TEMP/normalized-files" -czf "$RUNNER_TEMP/workspace-normalized.tar.gz"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: workspace-normalized
+          path: ${{ runner.temp }}/workspace-normalized.tar.gz
+      - run: go test -race ./internal/... ./mobile ./desktop/backend/... ./cmd/client ./cmd/server
   linux:
     runs-on: ubuntu-22.04
     timeout-minutes: 40

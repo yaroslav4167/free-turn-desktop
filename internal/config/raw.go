@@ -2,9 +2,11 @@ package config
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/samosvalishe/free-turn-proxy/internal/provider/workspace"
 	"github.com/samosvalishe/free-turn-proxy/internal/transport/kcpmux"
 	"github.com/samosvalishe/free-turn-proxy/internal/tunnel"
 	"github.com/samosvalishe/free-turn-proxy/internal/uri"
@@ -132,6 +134,12 @@ func assemble(r raw) (*Client, error) {
 		tunnelMTU = tunnel.DefaultMTU
 	}
 
+	links := normalizeVKLinks(r.Links, r.Link)
+	providerName := r.Provider
+	if providerName == ProviderVK && slices.ContainsFunc(links, workspace.IsInvite) {
+		providerName = ProviderWorkspace
+	}
+
 	c := &Client{
 		DTLSFingerprint: r.DTLSFingerprint,
 		TURN: TURNOpts{
@@ -151,9 +159,9 @@ func assemble(r raw) (*Client, error) {
 			Listen: r.Listen,
 			Peer:   r.Peer,
 		},
-		Provider: ProviderOpts{Name: r.Provider},
+		Provider: ProviderOpts{Name: providerName},
 		VK: VKOpts{
-			Links:          normalizeVKLinks(r.Links, r.Link),
+			Links:          links,
 			StreamsPerCred: r.StreamsPerCred,
 			CookiesFile:    strings.TrimSpace(r.VKCookiesFile),
 			Platform:       platform,
@@ -200,6 +208,10 @@ func normalizeVKLinks(links, link string) []string {
 	for _, item := range items {
 		item = strings.TrimSpace(item)
 		if item == "" {
+			continue
+		}
+		if workspace.IsInvite(item) {
+			out = append(out, item)
 			continue
 		}
 		parts := strings.Split(item, "join/")

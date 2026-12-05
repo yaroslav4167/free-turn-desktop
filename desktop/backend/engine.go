@@ -17,6 +17,7 @@ import (
 
 // Status is a UI-friendly snapshot of the running (or last) session.
 type Status struct {
+	Provider string `json:"provider"`
 	AuthRequired bool   `json:"authRequired"`
 	State        string `json:"state"` // idle | connecting | connected | captcha | error
 	Streams      int    `json:"streams"`
@@ -58,6 +59,8 @@ type Engine struct {
 
 	mu                           sync.Mutex
 	serverID                     string
+	activeProvider               string
+	planProvider                 string
 	traffic                      trafficMeter
 	planCancel                   context.CancelFunc
 	captchaURL                   string
@@ -123,11 +126,15 @@ func (e *Engine) connect(srv Server, expected *uint64) (err error) {
 	e.planGeneration++
 	generation := e.planGeneration
 	e.preparing, e.preparationFailed = true, false
+	e.planProvider = srv.RelayProvider()
 	e.progressStage, e.progressServerID = "validation", srv.ID
 	e.mu.Unlock()
 	defer func() { cancel(); e.finishConnectPlan(generation, err) }()
 	if srv.Peer == "" {
 		return errors.New("peer is required")
+	}
+	if err := srv.ValidateRelaySource(); err != nil {
+		return err
 	}
 	vpn := srv.ConnMode == ConnModeVPN
 	if vpn && srv.WgClientConf == "" {
@@ -181,6 +188,7 @@ func (e *Engine) connect(srv Server, expected *uint64) (err error) {
 
 	e.mu.Lock()
 	e.serverID = srv.ID
+	e.activeProvider = srv.RelayProvider()
 	e.traffic = trafficMeter{}
 	e.mu.Unlock()
 
@@ -207,6 +215,7 @@ func (e *Engine) Disconnect() {
 	e.authRequired, e.authError = false, ""
 	e.planGeneration++
 	e.preparing, e.preparationFailed = false, false
+	e.activeProvider, e.planProvider = "", ""
 	e.progressStage, e.progressServerID = "", ""
 	if e.planCancel != nil {
 		e.planCancel()
@@ -216,6 +225,32 @@ func (e *Engine) Disconnect() {
 	e.forceStop()
 }
 
+// Changing the optional VK account must not stop Workspace/direct sessions.
+// Cancel a VK preparation before waiting for connectMu; recheck after acquiring
+// it so a newer Workspace connection is never torn down by an old logout.
+func (e *Engine) DisconnectVK() {
+	e.mu.Lock()
+	if e.activeProvider != "vk" && e.planProvider != "vk" {
+		e.mu.Unlock()
+		return
+	}
+	if e.planProvider == "vk" && e.planCancel != nil {
+		e.planCancel()
+	}
+	if e.activeProvider == "vk" && e.authCancel != nil {
+		e.authCancel()
+	}
+	e.mu.Unlock()
+	e.connectMu.Lock()
+	defer e.connectMu.Unlock()
+	e.mu.Lock()
+	stop := e.activeProvider == "vk" || e.planProvider == "vk"
+	e.mu.Unlock()
+	if stop {
+		e.Disconnect()
+	}
+}
+
 func (e *Engine) finishConnectPlan(generation uint64, err error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -223,6 +258,7 @@ func (e *Engine) finishConnectPlan(generation uint64, err error) {
 		return
 	}
 	e.preparing = false
+	e.planProvider = ""
 	e.progressStage = ""
 	e.preparationFailed = err != nil && !errors.Is(err, context.Canceled)
 }
@@ -290,11 +326,15 @@ func (e *Engine) Status() Status {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	snap := mobile.GetState()
+	provider := e.activeProvider
+	if e.preparing {
+		provider = e.planProvider
+	}
 	if e.authRequired {
-		return Status{State: "auth_required", AuthRequired: true, ServerID: e.serverID}
+		return Status{Provider: provider, State: "auth_required", AuthRequired: true, ServerID: e.serverID}
 	}
 	if e.authError != "" {
-		return Status{State: mobile.StateError, ErrMsg: e.authError, ServerID: e.serverID}
+		return Status{Provider: provider, State: mobile.StateError, ErrMsg: e.authError, ServerID: e.serverID}
 	}
 	serverID := e.serverID
 	txRate, rxRate := e.traffic.sample(snap.TxTotal, snap.RxTotal, time.Now())
@@ -307,6 +347,7 @@ func (e *Engine) Status() Status {
 		captchaURL = ""
 	}
 	return Status{
+		Provider: provider,
 		State: snap.State, Streams: snap.Streams, Total: snap.Total, ErrMsg: snap.ErrMsg,
 		TxRate: txRate, RxRate: rxRate, TxTotal: snap.TxTotal, RxTotal: snap.RxTotal,
 		ServerID: serverID, CaptchaURL: captchaURL,
@@ -365,7 +406,7 @@ func (e *Engine) SetCaptchaPresenter(presenter func(string)) {
 	e.mu.Unlock()
 }
 
-func (e *Engine) OnCaptcha(url string) {
+func (e *Engine) OnCaptcha(url string, _ bool) {
 	e.mu.Lock()
 	e.captchaURL = url
 	presenter := e.captchaPresenter

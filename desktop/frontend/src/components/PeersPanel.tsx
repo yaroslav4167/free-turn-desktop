@@ -2,6 +2,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {backend, CopyText, serversetup, ServerPeerAdd, ServerPeerRemove, ServerPeers, ServerPeerShare} from '../api'
 import {exactTime, formatBytes, formatLastSeen, presence, Presence} from '../format'
 import {tr} from '../language'
+import {workspaceHost, relayLabel} from '../relaySource'
 import {desktop} from '../desktop'
 import ConfirmDialog from './ConfirmDialog'
 
@@ -210,6 +211,7 @@ export function ShareModal({share, peerName, defaultVKLink, onClose}: ShareModal
   const [generated, setGenerated] = useState({share, vkLink: share.includesVk ? defaultVKLink.trim() : ''})
   const [error, setError] = useState('')
   const requestedVKLink = includeVK ? vkLink.trim() : ''
+  const provider = requestedVKLink ? workspaceHost(requestedVKLink) ? 'workspace' : 'vk' : (share as backend.GuestShare & {provider?:string}).provider || (workspaceHost(defaultVKLink) ? 'workspace' : 'vk')
   const ready = (!includeVK || !!requestedVKLink) && generated.vkLink === requestedVKLink
 
   useEffect(() => {
@@ -242,14 +244,14 @@ export function ShareModal({share, peerName, defaultVKLink, onClose}: ShareModal
         <h2>{tr('Подключение для «{name}»', {name: peerName || share.ip})}</h2>
         <label className="checkbox-row">
           <input type="checkbox" checked={includeVK} onChange={e => setIncludeVK(e.target.checked)} />
-          {tr('Включить ссылку на звонок VK', 'Include a VK call link')}
+          {tr('Включить ссылку на звонок', 'Include a call link')}
         </label>
         {includeVK && <div className="field">
-          <label htmlFor="share-vk-link">{tr('Ссылка на звонок VK Calls', 'VK Calls link')}</label>
-          <input id="share-vk-link" type="text" value={vkLink} onChange={e => setVKLink(e.target.value)} placeholder="https://vk.ru/call/join/..." />
+          <label htmlFor="share-vk-link">{tr('Ссылка на звонок', 'Call link')} · {relayLabel(provider)}</label>
+          <input id="share-vk-link" type="text" value={vkLink} onChange={e => setVKLink(e.target.value)} placeholder={provider === 'workspace' ? 'https://calls.myteam.mail.ru/join/...' : 'https://vk.ru/call/join/...'} />
         </div>}
         {error && <div className="notice error" role="alert">{error}</div>}
-        {!ready && !error && <div className="notice info" role="status">{includeVK && !requestedVKLink ? tr('Укажите ссылку на звонок VK.', 'Enter a VK call link.') : tr('Подождите…', 'Please wait…')}</div>}
+        {!ready && !error && <div className="notice info" role="status">{includeVK && !requestedVKLink ? tr('Укажите ссылку на звонок.', 'Enter a call link.') : tr('Подождите…', 'Please wait…')}</div>}
         {ready && (generated.share.qr ? (
           <div className="qr-box">
             <img src={generated.share.qr} alt={tr('QR-код подключения', 'Connection QR code')} />

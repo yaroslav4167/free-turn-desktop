@@ -11,6 +11,7 @@ import (
 // GuestShare is everything the UI needs to hand a user their connection: a
 // freeturn:// link and the same link as a QR code.
 type GuestShare struct {
+	Provider string `json:"provider"`
 	Pub  string `json:"pub"`
 	Name string `json:"name"`
 	IP   string `json:"ip"`
@@ -57,7 +58,7 @@ func (s Server) GuestLink(in GuestLinkInput) (string, error) {
 	link := ShareLink{
 		Bond:           s.Bond,
 		ObfTimingMs:    s.ObfTimingMs,
-		Provider:       s.Provider,
+		Provider:       s.RelayProvider(),
 		Peer:           s.Peer,
 		N:              s.N,
 		StreamsPerCred: s.StreamsPerCred,
@@ -122,10 +123,13 @@ func UpdateGuestShareVKLink(raw, vkLink string) (*GuestShare, error) {
 		return nil, err
 	}
 	link.VKLink = strings.TrimSpace(vkLink)
+	if link.VKLink != "" && link.Provider != "direct" {
+		link.Provider = (Server{Provider: "vk", VKLinks: []string{link.VKLink}}).RelayProvider()
+	}
 	encoded, err := link.Encode()
 	if err != nil {
 		return nil, err
 	}
 	qr, _ := QRDataURL(encoded)
-	return &GuestShare{Link: encoded, QR: qr, IncludesVK: link.VKLink != ""}, nil
+	return &GuestShare{Provider: link.Provider, Link: encoded, QR: qr, IncludesVK: link.VKLink != ""}, nil
 }

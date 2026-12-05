@@ -10,6 +10,7 @@ import ConnectionLoader from './ConnectionLoader'
 import InfoTip from './InfoTip'
 import ProfileCommand from './ProfileCommand'
 import {bypassLocalNetworks} from '../localNetworkRouting'
+import {relayLinkError} from '../relaySource'
 
 
 interface Props {
@@ -52,6 +53,7 @@ export default function ServerDetail({
   const otherActive = !isActive && status.state !== 'idle' && status.state !== 'error'
 
   const isVPN = server.connMode === 'vpn'
+  const sourceError = relayLinkError(server)
 
   return (
     <div className="detail">
@@ -64,13 +66,13 @@ export default function ServerDetail({
           </button>
         )}
         {!presentation.connected && (
-          <button className="btn primary" disabled={presentation.progressing || presentation.otherPreparing || !server.peer} aria-busy={busy} onClick={onConnect}>
+          <button className="btn primary" disabled={presentation.progressing || presentation.otherPreparing || !server.peer || !!sourceError} aria-busy={busy} onClick={onConnect}>
             {busy && <span className="compact-loader"><ConnectionLoader active={true} /></span>}
             {presentation.progressing ? state === 'captcha' ? tr('Ожидание проверки', 'Waiting for verification') : state === 'error' ? tr('Ошибка подключения', 'Connection error') : tr('Подключение…', 'Connecting…') : otherActive ? tr('Переключиться', 'Switch') : isVPN ? tr('Включить VPN', 'Enable VPN') : tr('Подключиться', 'Connect')}
           </button>
         )}
         {presentation.progressing && <button className="btn" onClick={onDisconnect}>{tr('Отменить', 'Cancel')}</button>}
-        <button className="btn" disabled={!dirty || pendingServerId !== null} onClick={onSave}>
+        <button className="btn" disabled={!dirty || pendingServerId !== null || !!sourceError} onClick={onSave}>
           {tr('Сохранить', 'Save')}
         </button>
         <button className="btn danger" disabled={pendingServerId !== null || (isActive && !['idle','error'].includes(state))} title={isActive && !['idle','error'].includes(state) ? tr('Сначала отключите этот профиль', 'Disconnect this profile first') : tr('Удаляется только профиль в приложении', 'Only the local app profile is removed')} onClick={onDelete}>
@@ -124,7 +126,7 @@ export default function ServerDetail({
           </div>
         )}
 
-        <ServerForm value={server} onChange={onChange} />
+        <ServerForm value={server} onChange={onChange} sourceLocked={presentation.progressing || (isActive && state === 'connected')} />
         {isVPN && <details key={`routing-${server.id}`} className="advanced-settings">
           <summary><strong>{tr('Списки маршрутизации VPN', 'VPN routing lists')}</strong><span>{bypassLocalNetworks(server) ? tr('Локальная сеть — напрямую', 'Local networks bypass VPN')+' · ' : ''}{tr('Включено: {count}', {count:server.routingLists?.filter(list=>list.enabled).length||0})}</span></summary>
           <div className="advanced-content"><VPNRoutingLists server={server} onChange={onChange} disabled={presentation.progressing || (isActive && state !== 'idle' && state !== 'error')} /></div>

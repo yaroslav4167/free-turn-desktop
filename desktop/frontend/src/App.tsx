@@ -27,10 +27,12 @@ import {EMPTY_TRAFFIC_HISTORY, recordTraffic} from './trafficHistory'
 import {tr} from './language'
 import {useVKAccount} from './useVKAccount'
 import ConfirmDialog, {type Confirmation} from './components/ConfirmDialog'
+import {relayProvider} from './relaySource'
 
 const MAX_LOG_LINES = 500
 
-const IDLE_STATUS: backend.Status & {authRequired: boolean} = {
+const IDLE_STATUS: backend.Status & {authRequired: boolean; provider: string} = {
+  provider: '',
   state: 'idle',
   streams: 0,
   total: 0,
@@ -136,6 +138,8 @@ export default function App() {
 
   const savedSelected = useMemo(() => servers.find((s) => s.id === selectedId) ?? null, [servers, selectedId])
   const dirty = !sameServer(draft, savedSelected)
+  const accountConnectionSource = pending ? relayProvider(servers.find(s => s.id === pendingServerId) || savedSelected)
+    : (status as backend.Status & {provider?:string}).provider || relayProvider(servers.find(s => s.id === status.serverId))
 
   const selectServer = async (id: string) => {
     if (id === selectedId) return true
@@ -249,7 +253,7 @@ export default function App() {
             onEdit={() => setView('servers')}
           />
         )}
-        {settingsOpened && <DesktopPreferences vkAccount={vk} connected={!['idle','error'].includes(status.state)||pending} version={version} active={view === 'settings'} servers={servers} selectedServerId={selectedId||undefined} onDialogChange={setSettingsDialogOpen} onProfilesRestored={async()=>{
+        {settingsOpened && <DesktopPreferences vkAccount={vk} connected={(!['idle','error'].includes(status.state)||pending) && accountConnectionSource === 'vk'} version={version} active={view === 'settings'} servers={servers} selectedServerId={selectedId||undefined} onDialogChange={setSettingsDialogOpen} onProfilesRestored={async()=>{
           const list = await ListServers()
           setServers(list)
           setSelectedId(list.find(s=>s.id===selectedId)?.id ?? list[0]?.id ?? null)

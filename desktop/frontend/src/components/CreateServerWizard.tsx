@@ -339,7 +339,7 @@ export default function CreateServerWizard({onCreated}: Props) {
           <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder={ssh.ip} />
         </div>
         <div className="field">
-          <label>{tr('Ваша ссылка на звонок VK Calls (можно добавить позже)', 'Your VK Calls link (can be added later)')}</label>
+          <label>{tr('Ваша ссылка VK Calls или VK Workspace (можно добавить позже)', 'Your VK Calls or VK Workspace link (can be added later)')}</label>
           <input type="text" value={vkLink} onChange={(e) => setVkLink(e.target.value)} placeholder="https://vk.ru/call/join/..." />
         </div>
         <div className="field-row">

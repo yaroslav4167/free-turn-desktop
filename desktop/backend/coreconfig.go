@@ -104,7 +104,7 @@ func (s Server) ToCoreConfig() CoreConfig {
 		Peer:            s.Peer,
 		ClientID:        s.ClientID,
 		DTLSFingerprint: s.DTLSFingerprint,
-		Provider:        s.Provider,
+		Provider:        s.RelayProvider(),
 		Routes:          s.Routes,
 		TURN: CoreTurn{
 			N:         s.N,

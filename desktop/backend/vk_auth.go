@@ -21,7 +21,7 @@ func (e *Engine) SetAuthPresenter(presenter func(context.Context) (string, strin
 // Never block this callback: the core calls it while fetching credentials.
 func (e *Engine) OnVKAuthRequired() {
 	e.mu.Lock()
-	if e.authRequired {
+	if e.authRequired || e.activeProvider != "vk" || (e.preparing && e.planProvider != "vk") {
 		e.mu.Unlock()
 		return
 	}

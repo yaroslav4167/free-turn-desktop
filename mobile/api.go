@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/samosvalishe/free-turn-proxy/internal/captchasolver"
 	"math"
 	"net"
 	"strings"
@@ -44,7 +45,7 @@ var ErrTunnelRequiresStartTunnel = errors.New("tunnel mode requires StartTunnel 
 // принятый fd остался бы установленным вхолостую, а трафик устройства - в чёрной дыре.
 var ErrTCPModeRequiresStart = errors.New("proxy mode tcp requires Start without a tun fd")
 
-var version = "5.0.0"
+var version = "5.1.0"
 
 func Version() string { return version }
 
@@ -511,9 +512,14 @@ func finishStart(cfg *config.Client, logger *sinkLogger, parts *tunnelParts, rou
 
 	deps := session.Deps{
 		RouteCallback: routeCallback,
-		Logger:        logger,
-		Observer:      observer{},
-		VKAccount:     vkAccount,
+		Logger:    logger,
+		Observer:  observer{},
+		VKAccount: vkAccount,
+		WorkspaceCaptcha: func(dialer net.Dialer) captchasolver.Solver {
+			return captchasolver.New(dialer, string(cfg.VK.Platform), cfg.ClientID, logger,
+				func(url string) { emitCaptcha(url, false) },
+				func() { emitCaptcha("", false) })
+		},
 		Options: session.Options{
 			// Сеть и квота TURN восстанавливаются дольше 15 с; остановку решает пользователь.
 			Traffic: true,

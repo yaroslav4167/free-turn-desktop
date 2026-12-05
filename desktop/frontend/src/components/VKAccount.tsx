@@ -60,7 +60,7 @@ export default function VKAccountCard({vk, connected, onDialogChange}: {vk: VKAc
       </div>
     </div>
     </div>
-    <p className="settings-note vk-account-note">{tr('Аккаунт используется для подключения через VK. Сессия хранится только на этом устройстве.', 'Your account is used to connect through VK. The session is stored only on this device.')}</p>
+    <p className="settings-note vk-account-note">{tr('Аккаунт нужен только для VK Calls. VK Workspace работает без него. Сессия хранится на этом устройстве.', 'The account is only needed for VK Calls. VK Workspace works without it. The session is stored on this device.')}</p>
     {vk.error && <div className="notice error vk-account-error" role="alert">
       <span>{vk.error}</span>
       <button className="vk-error-dismiss" aria-label={tr('Закрыть', 'Dismiss')} onClick={vk.dismissError}><Icon name="close" size={16} /></button>
@@ -68,7 +68,8 @@ export default function VKAccountCard({vk, connected, onDialogChange}: {vk: VKAc
     {manual && <VKCookiesDialog vk={vk} connected={connected} onClose={() => setManual(false)} />}
     {confirm && <ConfirmDialog request={{
       message: confirm === 'logout'
-        ? tr('Выйти из VK? Текущее подключение будет остановлено, сессия и данные аккаунта будут удалены с устройства.', 'Sign out of VK? The current connection will stop, and the session and account details will be removed from this device.')
+        ? connected ? tr('Выйти из VK? Текущее подключение будет остановлено, сессия и данные аккаунта будут удалены с устройства.', 'Sign out of VK? The current connection will stop, and the session and account details will be removed from this device.')
+          : tr('Выйти из VK и удалить локальную сессию? Профили и подключение Workspace не изменятся.', 'Sign out of VK and remove the local session? Profiles and Workspace connections will not change.')
         : tr('Для повторного входа подключение будет остановлено. Продолжить?', 'Signing in again will stop the current connection. Continue?'),
       label: confirm === 'logout' ? tr('Выйти из VK', 'Sign out of VK') : tr('Продолжить', 'Continue'),
       danger: confirm === 'logout',

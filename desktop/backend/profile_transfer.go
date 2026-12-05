@@ -47,6 +47,9 @@ func (s *Store) ImportProfiles(data []byte) ([]Server, error) {
 			return nil, fmt.Errorf("profile %d: peer is required", i+1)
 		}
 		normalizeServer(p)
+		if err := p.ValidateRelaySource(); err != nil {
+			return nil, fmt.Errorf("profile %d: invalid TURN source or call links", i+1)
+		}
 		if p.ConnMode != ConnModeVPN && p.ConnMode != ConnModeRelay {
 			return nil, errors.New("invalid connection mode")
 		}

@@ -5,7 +5,7 @@ import type {StreamInput} from '../streamSettings'
 import InfoTip from './InfoTip'
 
 export default function StreamControls({value, onChange}: {
-  value: StreamInput
+  value: StreamInput & {provider?: string; relaySource?: string}
   onChange: (patch: {n: number; streamsPerCred: number}) => void
 }) {
   const id = useId()
@@ -20,6 +20,7 @@ export default function StreamControls({value, onChange}: {
     })
   }, [initial.nMax, initial.perAccountMax])
   const settings = streamSettings(value, ceilings)
+  const workspace = value.provider === 'workspace' || value.relaySource === 'workspace'
 
   return <div className="stream-controls">
     <div className="field-row">
@@ -27,7 +28,7 @@ export default function StreamControls({value, onChange}: {
         <div className="stream-label">
           <label htmlFor={`${id}-n`}>{tr('TURN-потоков (-n)', 'TURN streams (-n)')}</label>
           <InfoTip label={tr('Как считаются TURN-потоки', 'How TURN streams are counted')}>
-            {tr('Число потоков задаётся на каждую ссылку VK Calls. Общее число потоков равно этому значению, умноженному на число непустых ссылок. Увеличение не гарантирует прирост скорости: действуют лимиты TURN и VK.', 'Streams are configured per VK Calls link. The total is this value multiplied by the number of non-empty links. Increasing it does not guarantee more speed: TURN and VK limits still apply.')}
+            {tr('Число потоков задаётся на каждую ссылку звонка выбранного источника. Общее число равно этому значению, умноженному на число непустых ссылок. Увеличение не гарантирует больше скорости.', 'Streams are configured per call link of the selected source. The total is this value multiplied by the number of non-empty links. Increasing it does not guarantee more speed.')}
             <p>{tr('Изменения применяются после сохранения профиля и переподключения.', 'Changes take effect after saving the profile and reconnecting.')}</p>
           </InfoTip>
           <output htmlFor={`${id}-n`} aria-live="off">{settings.n}</output>
@@ -37,7 +38,7 @@ export default function StreamControls({value, onChange}: {
           onChange={e => onChange(changeStreamCount(value, Number(e.target.value), ceilings))} />
         <small id={`${id}-n-hint`}>{tr('На каждую ссылку · рекомендуется 8–12', 'Per link · 8–12 recommended')}</small>
       </div>
-      <div className="field stream-control">
+      {!workspace && <div className="field stream-control">
         <div className="stream-label">
           <label htmlFor={`${id}-account`}>{tr('Потоков на аккаунт', 'Streams per account')}</label>
           <InfoTip label={tr('Как распределяются потоки по аккаунтам', 'How streams are grouped by account')}>
@@ -50,12 +51,12 @@ export default function StreamControls({value, onChange}: {
           value={settings.perAccount} aria-describedby={`${id}-account-hint`}
           onChange={e => onChange(changeStreamsPerAccount(value, Number(e.target.value), ceilings))} />
         <small id={`${id}-account-hint`}>{tr('Не больше потоков на одну ссылку', 'Cannot exceed streams per link')}</small>
-      </div>
+      </div>}
     </div>
     <p id={`${id}-summary`} className="stream-summary">
       {settings.links > 0
         ? tr('Всего TURN-потоков: {streams} × {links} = {total}', {streams: settings.n, links: settings.links, total: settings.total})
-        : tr('Добавьте ссылку VK Calls для расчёта общего числа потоков.', 'Add a VK Calls link to calculate the total stream count.')}
+        : tr('Добавьте ссылку на звонок для расчёта общего числа потоков.', 'Add a call link to calculate the total stream count.')}
     </p>
     {settings.extended && <p className="stream-summary">
       {tr('Сохранённые расширенные значения не уменьшаются при открытии профиля.', 'Saved extended values are not reduced when opening the profile.')}

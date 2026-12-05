@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 	"time"
 
@@ -23,6 +22,8 @@ type Server struct {
 	Peer     string   `json:"peer"`
 	Provider string   `json:"provider"`
 	VKLinks  []string `json:"vkLinks"`
+	RelaySource string `json:"relaySource,omitempty"`
+	OtherRelayLinks []string `json:"otherRelayLinks,omitempty"`
 
 	Transport string `json:"transport"`
 	Mode      string `json:"mode"`
@@ -164,13 +165,12 @@ func normalizeServer(s *Server) {
 	if s.RoutingLists == nil {
 		s.RoutingLists = []routing.List{}
 	}
-	links := make([]string, 0, len(s.VKLinks))
-	for _, link := range s.VKLinks {
-		if link = strings.TrimSpace(link); link != "" {
-			links = append(links, link)
-		}
+	s.VKLinks = cleanCallLinks(s.VKLinks)
+	s.OtherRelayLinks = cleanCallLinks(s.OtherRelayLinks)
+	s.Provider = s.RelayProvider()
+	if s.Provider == "vk" || s.Provider == "workspace" {
+		s.RelaySource = s.Provider
 	}
-	s.VKLinks = links
 	if s.DNSServers == nil {
 		s.DNSServers = []string{}
 	}
@@ -233,6 +233,10 @@ func (s *Store) Get(id string) (Server, bool) {
 // Save inserts or updates a profile by ID; a blank ID is treated as a new profile.
 func (s *Store) Save(srv Server) (Server, error) {
 	srv = cloneServer(srv)
+	normalizeServer(&srv)
+	if err := srv.ValidateRelaySource(); err != nil {
+		return Server{}, err
+	}
 	lists, err := routing.Normalize(srv.RoutingLists)
 	if err != nil {
 		return Server{}, err
@@ -272,6 +276,7 @@ func (s *Store) Save(srv Server) (Server, error) {
 
 func cloneServer(s Server) Server {
 	s.VKLinks = append([]string{}, s.VKLinks...)
+	s.OtherRelayLinks = append([]string{}, s.OtherRelayLinks...)
 	s.DNSServers = append([]string{}, s.DNSServers...)
 	s.RoutingLists = routing.Clone(s.RoutingLists)
 	if s.SSH != nil {

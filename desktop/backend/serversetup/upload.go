@@ -26,7 +26,7 @@ import (
 const (
 	releasesBase = "https://github.com/hackdiaz-dev/free-turn-proxy/releases"
 	apiLatestURL = "https://api.github.com/repos/hackdiaz-dev/free-turn-proxy/releases/latest"
-	fallbackTag  = "v5.0.0"
+	fallbackTag  = "v5.1.0"
 )
 
 var (
