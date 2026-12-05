@@ -56,11 +56,13 @@
   padding: 12px 14px; border-radius: 13px;
   border: 1px solid var(--border); background: var(--bg-input); color: var(--text);
 }
-.relay-source-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 14px; }
-.relay-source-choice > button { border: 1px solid var(--border); border-radius: 9px; background: var(--bg-input); color: var(--text-dim); padding: 8px 13px; font: inherit; font-size: 12px; cursor: pointer; }
-.relay-source-choice > button[aria-pressed='true'] { background: var(--nav-active); color: var(--nav-active-text); border-color: var(--nav-active-border); }
+.relay-source-control { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 14px; }
+.relay-source-choice { display: inline-flex; flex-shrink: 0; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 11px; background: var(--bg-input); }
+.relay-source-choice > button { border: 0; border-radius: 7px; background: transparent; color: var(--text-dim); padding: 8px 14px; font: inherit; font-size: 12px; line-height: 1.5; white-space: nowrap; cursor: pointer; }
+.relay-source-choice > button[aria-pressed='true'] { background: var(--nav-active); color: var(--nav-active-text); }
+.relay-source-choice > button:not([aria-pressed='true']):hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .relay-source-choice > button:disabled { opacity: .5; cursor: not-allowed; }
-.relay-source-caption { margin-left: 8px; color: var(--text-dim); font-size: 11px; }
+.relay-source-caption { color: var(--text-dim); font-size: 11px; }
 .relay-source-caption.guest { color: var(--connected-text); }
 .relay-source-section > .settings-note { margin: 12px 0 0; color: var(--text-dim); font-size: 11px; line-height: 1.6; }
 .connection-center .workspace-connection-hint { margin-top: 12px; color: var(--text-dim); font-size: 11px; }

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync, rmSync} from 'node:fs'
+import {mkdtempSync, rmSync, readFileSync} from 'node:fs'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import {join} from 'node:path'
 import {build} from 'esbuild'
@@ -39,4 +39,17 @@ test('Workspace main screen never requires VK; source selection is per profile a
   assert.match(form,/<button[^>]*aria-pressed="true"[^>]*disabled[^>]*>VK Workspace/)
   assert.match(form,/Гостевые ссылки VK Workspace/)
   assert.doesNotMatch(form,/Потоков на аккаунт/)
+  assert.match(form,/role="group"[^>]*>.*?VK Calls<\/button><button[^>]*>VK Workspace<\/button><\/div><span class="relay-source-caption guest"/s)
+})
+
+test('TURN source selector matches the mockup with one shared segmented frame', () => {
+  const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8')
+  const group=css.match(/\.relay-source-choice\s*\{([^}]+)\}/)?.[1]
+  const button=css.match(/\.relay-source-choice > button\s*\{([^}]+)\}/)?.[1]
+  assert.match(group,/display: inline-flex/)
+  assert.match(group,/border: 1px solid var\(--border\)/)
+  assert.match(group,/padding: 4px/)
+  assert.doesNotMatch(group,/flex-wrap/)
+  assert.match(button,/border: 0/)
+  assert.match(button,/background: transparent/)
 })
