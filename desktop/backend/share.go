@@ -12,10 +12,10 @@ import (
 // freeturn:// link and the same link as a QR code.
 type GuestShare struct {
 	Provider string `json:"provider"`
-	Pub  string `json:"pub"`
-	Name string `json:"name"`
-	IP   string `json:"ip"`
-	Link string `json:"link"`
+	Pub      string `json:"pub"`
+	Name     string `json:"name"`
+	IP       string `json:"ip"`
+	Link     string `json:"link"`
 	// QR is a PNG data URL of Link, empty if the link is too long to encode.
 	QR string `json:"qr"`
 	// IncludesVK reports whether the owner's own call link is inside the link.

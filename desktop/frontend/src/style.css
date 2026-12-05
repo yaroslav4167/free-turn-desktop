@@ -62,6 +62,7 @@
 .relay-source-choice > button:disabled { opacity: .5; cursor: not-allowed; }
 .relay-source-caption { margin-left: 8px; color: var(--text-dim); font-size: 11px; }
 .relay-source-caption.guest { color: var(--connected-text); }
+.relay-source-section > .settings-note { margin: 12px 0 0; color: var(--text-dim); font-size: 11px; line-height: 1.6; }
 .connection-center .workspace-connection-hint { margin-top: 12px; color: var(--text-dim); font-size: 11px; }
 .vk-auth-banner > svg { flex-shrink: 0; color: var(--accent); }
 .vk-auth-mark { flex-shrink: 0; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--accent-dim); color: var(--accent); font-size: 12px; font-weight: 750; letter-spacing: -1px; }

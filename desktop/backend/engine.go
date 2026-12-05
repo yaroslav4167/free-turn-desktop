@@ -17,7 +17,7 @@ import (
 
 // Status is a UI-friendly snapshot of the running (or last) session.
 type Status struct {
-	Provider string `json:"provider"`
+	Provider     string `json:"provider"`
 	AuthRequired bool   `json:"authRequired"`
 	State        string `json:"state"` // idle | connecting | connected | captcha | error
 	Streams      int    `json:"streams"`
@@ -348,7 +348,7 @@ func (e *Engine) Status() Status {
 	}
 	return Status{
 		Provider: provider,
-		State: snap.State, Streams: snap.Streams, Total: snap.Total, ErrMsg: snap.ErrMsg,
+		State:    snap.State, Streams: snap.Streams, Total: snap.Total, ErrMsg: snap.ErrMsg,
 		TxRate: txRate, RxRate: rxRate, TxTotal: snap.TxTotal, RxTotal: snap.RxTotal,
 		ServerID: serverID, CaptchaURL: captchaURL,
 	}

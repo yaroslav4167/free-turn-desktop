@@ -512,9 +512,9 @@ func finishStart(cfg *config.Client, logger *sinkLogger, parts *tunnelParts, rou
 
 	deps := session.Deps{
 		RouteCallback: routeCallback,
-		Logger:    logger,
-		Observer:  observer{},
-		VKAccount: vkAccount,
+		Logger:        logger,
+		Observer:      observer{},
+		VKAccount:     vkAccount,
 		WorkspaceCaptcha: func(dialer net.Dialer) captchasolver.Solver {
 			return captchasolver.New(dialer, string(cfg.VK.Platform), cfg.ClientID, logger,
 				func(url string) { emitCaptcha(url, false) },

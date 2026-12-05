@@ -32,6 +32,7 @@ type linkPayload struct {
 	TimingMs       int      `json:"timing,omitempty"`
 	V              int      `json:"v"`
 	Provider       string   `json:"provider"`
+	RelaySource    string   `json:"relaySource,omitempty"`
 	Peer           string   `json:"peer"`
 	Transport      string   `json:"transport,omitempty"`
 	Mode           string   `json:"mode,omitempty"`
@@ -110,7 +111,10 @@ func ParseShareLink(raw string) (*ShareLink, error) {
 	if p.Provider == "" || p.Peer == "" {
 		return nil, errors.New("link missing provider/peer")
 	}
-	source := Server{Provider: p.Provider, VKLinks: []string{p.VKLink}}
+	if p.RelaySource != "" && p.RelaySource != "vk" && p.RelaySource != "workspace" {
+		return nil, errors.New("invalid relay source")
+	}
+	source := Server{Provider: p.Provider, RelaySource: p.RelaySource, VKLinks: []string{p.VKLink}}
 	if err := source.ValidateRelaySource(); err != nil {
 		return nil, err
 	}
@@ -163,6 +167,12 @@ func (l ShareLink) Encode() (string, error) {
 		Listen: l.Listen, DNSMode: l.DNSMode,
 		ManualCaptcha: l.ManualCaptcha, Name: l.Name, VKLink: l.VKLink, WgConf: l.WgConf,
 		Fingerprint: l.Fingerprint,
+	}
+	// Android's FreeturnLink currently accepts only vk/direct on the wire.
+	// Keep that contract; core auto-detects Workspace from a supplied invite.
+	// The additive desktop hint preserves selection when no invite is shared.
+	if l.Provider == "workspace" {
+		p.Provider, p.RelaySource = "vk", "workspace"
 	}
 	if l.ObfProfile != "" && l.ObfProfile != "none" {
 		p.TimingMs = l.ObfTimingMs

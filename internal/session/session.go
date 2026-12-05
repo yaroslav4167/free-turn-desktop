@@ -92,7 +92,7 @@ func (o Options) withDefaults() Options {
 
 type Deps struct {
 	// Desktop captures the physical gateway before installing tunnel routes.
-	RouteCallback func(net.IP)
+	RouteCallback    func(net.IP)
 	WorkspaceCaptcha func(net.Dialer) captchasolver.Solver
 	Logger           logx.Logger
 	Observer         Observer

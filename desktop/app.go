@@ -467,7 +467,7 @@ func (a *App) guestShare(srv backend.Server, ssh serversetup.SSHConfig, issued *
 	qr, _ := backend.QRDataURL(link) // best effort: the link still works if it's too long for a QR
 	return &backend.GuestShare{
 		Provider: srv.RelayProvider(),
-		Pub: issued.PublicKey, Name: strings.TrimSpace(name), IP: issued.IP, Link: link, QR: qr,
+		Pub:      issued.PublicKey, Name: strings.TrimSpace(name), IP: issued.IP, Link: link, QR: qr,
 		IncludesVK: includeVK && len(srv.VKLinks) > 0,
 	}, nil
 }

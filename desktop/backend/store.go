@@ -16,13 +16,13 @@ import (
 // Server is a saved connection profile - one VK-call relay + VPS peer setup
 // the user can pick from the server list and connect to.
 type Server struct {
-	Bond     bool     `json:"bond,omitempty"`
-	ID       string   `json:"id"`
-	Name     string   `json:"name"`
-	Peer     string   `json:"peer"`
-	Provider string   `json:"provider"`
-	VKLinks  []string `json:"vkLinks"`
-	RelaySource string `json:"relaySource,omitempty"`
+	Bond            bool     `json:"bond,omitempty"`
+	ID              string   `json:"id"`
+	Name            string   `json:"name"`
+	Peer            string   `json:"peer"`
+	Provider        string   `json:"provider"`
+	VKLinks         []string `json:"vkLinks"`
+	RelaySource     string   `json:"relaySource,omitempty"`
 	OtherRelayLinks []string `json:"otherRelayLinks,omitempty"`
 
 	Transport string `json:"transport"`

@@ -179,10 +179,10 @@ func (a *App) loginVK(parent context.Context) (string, string, error) {
 	var avatar string
 	session, err := captchaview.Login(ctx, captchaview.Labels{
 		LoadError: locale.Text("Не удалось загрузить страницу. Проверьте интернет и нажмите «Перезагрузить».", "Could not load the page. Check your connection and select Reload."),
-		Title:    locale.Text("FreeTurn · Вход в VK", "FreeTurn · VK sign-in"),
-		Reload:   locale.Text("Перезагрузить", "Reload"),
-		External: locale.Text("Продолжить", "Continue"),
-		Error:    locale.Text("Не удалось подтвердить вход. Завершите авторизацию в VK и нажмите «Продолжить». Если вход выполнен, проверьте интернет и повторите попытку.", "Could not verify sign-in. Complete VK login and select Continue. If already signed in, check your internet connection and try again."),
+		Title:     locale.Text("FreeTurn · Вход в VK", "FreeTurn · VK sign-in"),
+		Reload:    locale.Text("Перезагрузить", "Reload"),
+		External:  locale.Text("Продолжить", "Continue"),
+		Error:     locale.Text("Не удалось подтвердить вход. Завершите авторизацию в VK и нажмите «Продолжить». Если вход выполнен, проверьте интернет и повторите попытку.", "Could not verify sign-in. Complete VK login and select Continue. If already signed in, check your internet connection and try again."),
 	}, task.commands, func(ctx context.Context, s captchaview.VKSession) (captchaview.VKSession, error) {
 		checkCtx, stop := context.WithTimeout(ctx, 25*time.Second)
 		defer stop()
