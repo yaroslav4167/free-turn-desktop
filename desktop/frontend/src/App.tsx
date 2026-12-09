@@ -28,6 +28,8 @@ import {tr} from './language'
 import {useVKAccount} from './useVKAccount'
 import ConfirmDialog, {type Confirmation} from './components/ConfirmDialog'
 import {relayProvider} from './relaySource'
+import VKCallsDialog from './components/VKCallsDialog'
+import {appendVKCall} from './vkCalls'
 
 const MAX_LOG_LINES = 500
 
@@ -61,6 +63,9 @@ export default function App() {
   const [logs, setLogs] = useState<LogEntry[]>([])
   const [version, setVersion] = useState('')
   const [connectError, setConnectError] = useState('')
+  const [creatingCalls, setCreatingCalls] = useState(false)
+  const [profileDialogOpen, setProfileDialogOpen] = useState(false)
+  const callProfile = useRef<backend.Server | null>(null)
   const [recoveryNotice, setRecoveryNotice] = useState('')
   const connectionRequest = useRef(0)
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
@@ -182,19 +187,26 @@ export default function App() {
     } catch (e) { setConnectError(String(e)) }
   }
 
-  const handleConnect = async (id = draft?.id) => {
-    const target = id === draft?.id ? draft : servers.find(server => server.id === id)
-    if (!target || pending || vk.busy) return
-    if (target.provider === 'vk' && vk.account && !vk.account.active) {
+  const handleConnect = async (id = draft?.id, createdProfile?: backend.Server) => {
+    // Creation may finish before React commits the last saved profile update.
+    // Continue with the exact persisted result, never an older empty draft.
+    const target = createdProfile || (id === draft?.id ? draft : servers.find(server => server.id === id))
+    if (!target || pending || (relayProvider(target) === 'vk' && vk.busy)) return
+    if (relayProvider(target) === 'vk' && vk.account && !vk.account.active) {
       await vk.signIn()
       return
     }
     if (id !== selectedId && !await selectServer(target.id)) return
+    if (relayProvider(target) === 'vk' && !target.vkLinks?.some(link => link.trim())) {
+      callProfile.current = target
+      setCreatingCalls(true)
+      return
+    }
     const request = ++connectionRequest.current
     setConnectError('')
     setPendingServerId(target.id)
     try {
-      if (target.id === draft?.id && dirty) await handleSave()
+      if (!createdProfile && target.id === draft?.id && dirty) await handleSave()
       if (request !== connectionRequest.current) return
       // Connect always force-stops whatever was running first (a different
       // server, or a stuck half-failed attempt on this one), so no need to
@@ -294,6 +306,7 @@ export default function App() {
                 </div>
               ) : (
                 <ServerDetail
+                  onDialogChange={setProfileDialogOpen}
                   server={draft}
                   dirty={dirty}
                   status={status}
@@ -316,8 +329,25 @@ export default function App() {
           </div>
         )}
       </main>
-      <UpdateNotice onOpen={() => changeView('settings')} blocked={!!confirmation || showAdd || settingsDialogOpen || vk.busy || status.state === 'auth_required' || pending} />
+      <UpdateNotice onOpen={() => changeView('settings')} blocked={!!confirmation || showAdd || creatingCalls || profileDialogOpen || settingsDialogOpen || vk.busy || status.state === 'auth_required' || pending} />
       {confirmation && <ConfirmDialog request={confirmation} onAnswer={answerConfirmation} />}
+      {creatingCalls && <VKCallsDialog forConnection onClose={() => {
+        setCreatingCalls(false)
+        callProfile.current = null
+      }} onSuccess={() => {
+        const saved = callProfile.current
+        setCreatingCalls(false)
+        callProfile.current = null
+        if (saved) void handleConnect(saved.id, saved)
+      }} onLink={async link => {
+        const target = callProfile.current
+        if (!target) throw new Error('Profile unavailable')
+        const updated = appendVKCall(target, link)
+        const saved = await SaveServer(updated)
+        callProfile.current = saved
+        setServers(prev => prev.map(s => s.id === saved.id ? saved : s))
+        setDraft(saved)
+      }} />}
       {showAdd && (
         <AddServerModal
           onClose={() => setShowAdd(false)}

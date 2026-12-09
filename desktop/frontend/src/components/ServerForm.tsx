@@ -6,15 +6,41 @@ import InfoTip from './InfoTip'
 import StreamControls from './StreamControls'
 import {relayProvider, selectRelaySource, relayLinkError} from '../relaySource'
 import RelaySourceChoice from './RelaySourceChoice'
+import VKCallsDialog from './VKCallsDialog'
+import {appendVKCall} from '../vkCalls'
+import {desktop} from '../desktop'
 
-interface Props { value: backend.Server; onChange: (s: backend.Server) => void; sourceLocked?: boolean }
+interface Props { value: backend.Server; onChange: (s: backend.Server) => void; sourceLocked?: boolean; onDialogChange?: (open: boolean) => void }
 
-export default function ServerForm({value: s, onChange, sourceLocked = false}: Props) {
+export default function ServerForm({value: s, onChange, sourceLocked = false, onDialogChange}: Props) {
   const prefix = useId()
   const id = (field: string) => `${prefix}-${field}`
   const advanced = useRef<HTMLDetailsElement>(null)
   const [showKey, setShowKey] = useState(false)
   const [showClientID, setShowClientID] = useState(false)
+  const [createCalls, setCreateCalls] = useState(false)
+  const [createError, setCreateError] = useState('')
+  useEffect(() => {
+    onDialogChange?.(createCalls)
+    return () => onDialogChange?.(false)
+  }, [createCalls, onDialogChange])
+  const creationProfile = useRef(s.id)
+  const latest = useRef({s, onChange, sourceLocked})
+  latest.current = {s, onChange, sourceLocked}
+  const openCreateCalls = async () => {
+    const targetID = s.id
+    setCreateError('')
+    try {
+      const account = await desktop().VKAccount()
+      if (!account.active || account.busy) {
+        setCreateError(tr('Сначала войдите в VK в настройках аккаунта.', 'Sign in to VK in account settings first.'))
+        return
+      }
+      if (latest.current.s.id !== targetID || latest.current.sourceLocked || relayProvider(latest.current.s) !== 'vk') return
+      creationProfile.current = targetID
+      setCreateCalls(true)
+    } catch { setCreateError(tr('Не удалось проверить аккаунт VK.', 'Could not check the VK account.')) }
+  }
   useEffect(() => { setShowKey(false); setShowClientID(false); if (advanced.current) advanced.current.open = false }, [s.id])
   const patch = (p: Partial<backend.Server>) => onChange({...s, ...p} as backend.Server)
   const patchKcp = (p: Partial<backend.KCPProfile>) => patch({kcp: {...s.kcp, ...p} as backend.KCPProfile})
@@ -40,14 +66,25 @@ export default function ServerForm({value: s, onChange, sourceLocked = false}: P
       <h3>{tr('Источник TURN', 'TURN source')} <InfoTip label={tr('Об источнике TURN', 'About the TURN source')}>{tr('VK Calls требует аккаунт VK. Workspace использует гостевую ссылку без входа в VK. VPN-ключи и маршруты при переключении не меняются.', 'VK Calls requires a VK account. Workspace uses a guest link without VK sign-in. Switching does not change VPN keys or routes.')}</InfoTip></h3>
       <RelaySourceChoice source={source} disabled={sourceLocked} onChange={kind => onChange(selectRelaySource(s, kind))} />
       <div className="field">
+        <div className="vk-call-label">
         <FieldLabel htmlFor={id('links')} label={source === 'workspace' ? tr('Гостевые ссылки VK Workspace', 'VK Workspace guest links') : tr('Ссылки на звонки VK Calls', 'VK Calls links')} hint={source === 'workspace' ? tr('Создайте гостевую ссылку на звонок Workspace: calls.myteam.mail.ru/join/… Вставьте по одной в строке. Аккаунт VK и cookies не нужны. Не публикуйте ссылки.', 'Create a Workspace guest call link: calls.myteam.mail.ru/join/… Paste one per line. A VK account and cookies are not needed. Do not publish the links.') : tr('В VK Звонках создайте звонок и скопируйте ссылку-приглашение. Не завершайте звонок. Вставьте по одной ссылке в строке. Каждая ссылка получает заданное ниже число потоков; пустые строки не учитываются. Не публикуйте ссылки в открытых журналах.', 'Create a call in VK Calls and copy its invitation link. Do not end the call. Paste one link per line. Each link receives the stream count configured below; blank lines do not count. Do not publish links in public logs.')} />
+        {source === 'vk' && <button type="button" className="btn small vk-call-add" disabled={sourceLocked} onClick={() => void openCreateCalls()} title={tr('Создать дополнительные звонки', 'Create additional calls')} aria-label={tr('Создать дополнительные звонки', 'Create additional calls')}>＋</button>}
+        </div>
         <textarea id={id('links')} value={(s.vkLinks ?? []).join('\n')}
           disabled={sourceLocked} onChange={(e) => patch({vkLinks: e.target.value.split('\n')})} placeholder={source === 'workspace' ? 'https://calls.myteam.mail.ru/join/...' : 'https://vk.ru/call/join/...'} />
       </div>
+      {createError && <p className="notice error" role="alert">{createError}</p>}
       {sourceError && <p className="notice error" role="alert">{sourceError}</p>}
       <p className="settings-note">{sourceLocked ? tr('Отключите профиль, чтобы изменить источник и ссылки.', 'Disconnect this profile before changing its source or links.') : tr('Наборы ссылок VK Calls и Workspace хранятся отдельно и восстанавливаются при переключении.', 'VK Calls and Workspace link sets are stored separately and restored when switching.')}</p>
     </section>}
 
+    {createCalls && <VKCallsDialog onClose={() => setCreateCalls(false)} onLink={async link => {
+      const current = latest.current
+      if (current.s.id !== creationProfile.current || current.sourceLocked || relayProvider(current.s) !== 'vk') throw new Error('Profile changed')
+      const updated = appendVKCall(current.s, link)
+      latest.current = {...current, s: updated}
+      current.onChange(updated)
+    }} />}
     <section className="field-group settings-section">
       <h3>{tr('Производительность', 'Performance')}</h3>
       <StreamControls key={s.id || 'new'} value={s} onChange={patch} />

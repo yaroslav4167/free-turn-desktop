@@ -1804,3 +1804,8 @@ button:disabled {
 .release-history-entry .release-notes-body { max-height: none; min-height: 0; padding: 0; overflow: visible; }
 .release-history-entry > .settings-note { padding-bottom: 12px; }
 .local-network-routing { margin-bottom: 12px; }
+.vk-call-label { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.vk-call-label .field-label { margin-bottom: 0; flex: 1; }
+.vk-call-label .btn.vk-call-add { width: 26px; height: 26px; min-height: 26px; padding: 0; flex-shrink: 0; font-size: 16px; line-height: 1; }
+.vk-calls-dialog input[type="range"] { width: 100%; }
+.vk-calls-dialog textarea { width: 100%; min-height: 80px; }

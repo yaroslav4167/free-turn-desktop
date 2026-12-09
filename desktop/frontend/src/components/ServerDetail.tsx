@@ -26,6 +26,7 @@ interface Props {
   onConnect: () => void
   onDisconnect: () => void
   onClearLogs: () => void
+  onDialogChange?: (open: boolean) => void
 }
 
 export default function ServerDetail({
@@ -41,6 +42,7 @@ export default function ServerDetail({
   onConnect,
   onDisconnect,
   onClearLogs,
+  onDialogChange,
 }: Props) {
   const STATE_LABEL: Record<string, string> = {
     idle: tr('Отключено', 'Disconnected'), connecting: tr('Подключение…', 'Connecting…'),
@@ -126,7 +128,7 @@ export default function ServerDetail({
           </div>
         )}
 
-        <ServerForm value={server} onChange={onChange} sourceLocked={presentation.progressing || (isActive && state === 'connected')} />
+        <ServerForm value={server} onChange={onChange} onDialogChange={onDialogChange} sourceLocked={presentation.progressing || (isActive && state === 'connected')} />
         {isVPN && <details key={`routing-${server.id}`} className="advanced-settings">
           <summary><strong>{tr('Списки маршрутизации VPN', 'VPN routing lists')}</strong><span>{bypassLocalNetworks(server) ? tr('Локальная сеть — напрямую', 'Local networks bypass VPN')+' · ' : ''}{tr('Включено: {count}', {count:server.routingLists?.filter(list=>list.enabled).length||0})}</span></summary>
           <div className="advanced-content"><VPNRoutingLists server={server} onChange={onChange} disabled={presentation.progressing || (isActive && state !== 'idle' && state !== 'error')} /></div>

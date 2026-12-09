@@ -19,6 +19,7 @@ export interface DesktopSettings {
 }
 
 interface DesktopAPI {
+  CreateVKCall(): Promise<string>
   VKAccount(): Promise<VKAccount>
   OpenVKLogin(): Promise<void>
   ImportVKCookies(raw: string): Promise<void>

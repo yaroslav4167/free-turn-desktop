@@ -24,10 +24,11 @@ test('profile actions work without browser confirm and target the context-menu p
       })
       builder.onLoad({filter:/.*/,namespace:'mock'}, args => {
         let contents
-        if(args.path==='api') contents=`export const backend={Server:{createFrom:s=>({...s})}}; export const ListServers=async()=>globalThis.profileTest.servers; export const CoreVersion=async()=>"test"; export const Status=async()=>globalThis.profileTest.status||({state:"idle",serverId:"",txTotal:0,rxTotal:0}); export const EventsOn=()=>()=>{}; export const EventsOff=()=>{}; export const SaveServer=async s=>s; export const Connect=async id=>{globalThis.profileTest.connected.push(id)}; export const Disconnect=async()=>{globalThis.profileTest.disconnected++}; export const DeleteServer=async id=>{if(globalThis.profileTest.failDelete)throw Error("delete failed");globalThis.profileTest.deleted.push(id)}`
+        if(args.path==='api') contents=`export const backend={Server:{createFrom:s=>({...s})}}; export const ListServers=async()=>globalThis.profileTest.servers; export const CoreVersion=async()=>"test"; export const Status=async()=>globalThis.profileTest.status||({state:"idle",serverId:"",txTotal:0,rxTotal:0}); export const EventsOn=()=>()=>{}; export const EventsOff=()=>{}; export const SaveServer=async s=>{globalThis.profileTest.saved.push(s);return s}; export const Connect=async id=>{globalThis.profileTest.connected.push(id)}; export const Disconnect=async()=>{globalThis.profileTest.disconnected++}; export const DeleteServer=async id=>{if(globalThis.profileTest.failDelete)throw Error("delete failed");globalThis.profileTest.deleted.push(id)}`
         else if(args.path==='desktop') contents='export const desktop=()=>({ProfileRecoveryNotice:async()=>"",DesktopSettings:async()=>({})})'
         else if(args.path==='Navigation') contents='export default function Navigation({onChange}){return <button onClick={()=>onChange("servers")}>Profiles</button>}'
-        else if(args.path==='ServerDetail') contents='export default function Detail(p){return <div data-detail={p.server.id}><input aria-label="Name" value={p.server.name} onInput={e=>p.onChange({...p.server,name:e.target.value})}/><button onClick={p.onDelete}>Delete selected</button></div>}'
+        else if(args.path==='ServerDetail') contents='export default function Detail(p){return <div data-detail={p.server.id}><input aria-label="Name" value={p.server.name} onInput={e=>p.onChange({...p.server,name:e.target.value})}/><button onClick={p.onDelete}>Delete selected</button><button onClick={()=>p.onChange({...p.server,vkLinks:[]})}>Clear links</button><button onClick={p.onConnect}>Connect selected</button></div>}'
+        else if(args.path==='VKCallsDialog') contents='export default function Create(p){return <div data-create-calls><button onClick={p.onClose}>Cancel creation</button><button onClick={async()=>{await p.onLink("https://vk.ru/call/join/CreatedSynthetic");p.onSuccess()}}>Create synthetic call</button></div>}'
         else if(args.path==='UpdatePreferences') contents='export const UpdateNotice=()=>null'
         else contents='export default ()=>null'
         return {contents,loader:'tsx'}
@@ -40,7 +41,10 @@ test('profile actions work without browser confirm and target the context-menu p
   globalThis.cancelAnimationFrame=clearTimeout
   globalThis.IS_REACT_ACT_ENVIRONMENT=true
   window.confirm=()=>{throw Error('native browser confirm must not be used')}
-  globalThis.profileTest={servers:[{id:'a',name:'Alpha',peer:'192.0.2.1'},{id:'b',name:'Beta',peer:'192.0.2.2'}],deleted:[],connected:[],disconnected:0}
+  globalThis.profileTest={servers:[
+    {id:'a',name:'Alpha',peer:'192.0.2.1',provider:'vk',vkLinks:['https://vk.ru/call/join/SyntheticA']},
+    {id:'b',name:'Beta',peer:'192.0.2.2',provider:'vk',vkLinks:['https://vk.ru/call/join/SyntheticB']},
+  ],deleted:[],connected:[],saved:[],disconnected:0}
   const {default:App}=await import(pathToFileURL(output))
   const root=createRoot(document.getElementById('root'))
   t.after(async()=>{await act(async()=>root.unmount());dom.window.close();delete globalThis.profileTest})
@@ -68,6 +72,16 @@ test('profile actions work without browser confirm and target the context-menu p
   await click(button('Подключиться',menu))
   assert.deepEqual(profileTest.connected,['b'])
   assert.equal(document.querySelector('[data-detail]').dataset.detail,'b')
+  await click(button('Clear links'))
+  await click(button('Connect selected'))
+  assert.ok(document.querySelector('[data-create-calls]'))
+  await click(button('Cancel creation'))
+  assert.deepEqual(profileTest.connected,['b'])
+  await click(button('Connect selected'))
+  await click(button('Create synthetic call'))
+  assert.equal(document.querySelector('[data-create-calls]'),null)
+  assert.deepEqual(profileTest.connected,['b','b'])
+  assert.deepEqual(profileTest.saved.at(-1).vkLinks,['https://vk.ru/call/join/CreatedSynthetic'])
   menu=await context(0)
   await click(button('Удалить профиль',menu))
   assert.match(document.querySelector('[role="alertdialog"]').textContent,/Alpha/)

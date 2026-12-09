@@ -27,6 +27,9 @@ var (
 	ErrSessionExpired  = vkauth.ErrSessionExpired
 	ErrAuthCancelled   = vkauth.ErrAuthCancelled
 	ErrInvalidCookies  = vkauth.ErrInvalidCookies
+	ErrCallPermission  = vkauth.ErrCallPermission
+	ErrCallCaptcha     = vkauth.ErrCallCaptcha
+	ErrRateLimit       = vkauth.ErrVKRateLimit
 )
 
 func DefaultSessionPaths() []string { return statedir.Paths(vkauth.SessionFile) }
@@ -87,6 +90,10 @@ func (a *Account) Close()                              { a.inner.Close() }
 
 func (a *Account) RefreshProfile(ctx context.Context) (UserProfile, error) {
 	return a.inner.RefreshProfile(ctx)
+}
+
+func (a *Account) CreateCall(ctx context.Context) (string, error) {
+	return a.inner.CreateCall(ctx)
 }
 
 type Config struct {
